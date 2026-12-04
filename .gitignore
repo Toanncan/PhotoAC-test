@@ -65,3 +65,5 @@ ac_receipt_no_1910696.pdf
 
 # Test gmail temporary spec
 /src/tests/downloader/test-gmail.spec.ts
+connect-rds-dbeaver.sh
+video-ac-db
