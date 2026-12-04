@@ -76,10 +76,10 @@
 </head>
 
 <body
-  class="bg-slate-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
+  class="bg-slate-900 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-sky-500 selection:text-white">
 
   <!-- TOP NAVIGATION / HEADER -->
-  <header class="border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-xl sticky top-0 z-50">
+  <header class="border-b border-slate-700/70 bg-slate-900/85 backdrop-blur-xl sticky top-0 z-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center space-x-3">
         <div
@@ -141,7 +141,7 @@
 
     <!-- LEFT COLUMN: CONTROL & CONFIG PANEL (4 COLS) -->
     <div class="lg:col-span-4 space-y-5">
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-xl backdrop-blur-sm space-y-4">
+      <div class="bg-slate-800/75 border border-slate-700/70 rounded-2xl p-5 shadow-xl backdrop-blur-sm space-y-4">
         <div class="flex items-center justify-between pb-3 border-b border-slate-800">
           <h2 class="font-bold text-sm text-slate-200 uppercase tracking-wider flex items-center">
             <svg class="w-4 h-4 mr-2 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -179,7 +179,7 @@
         <!-- PROJECT SELECTOR -->
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1.5">Dự Án</label>
-          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-950 border border-slate-800 rounded-xl"
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-900/90 border border-slate-700/80 rounded-xl"
             id="projectSelectorContainer">
             <button type="button" id="btnProjectPhoto" data-project="photo-ac"
               class="project-btn py-1.5 px-3 rounded-lg text-xs font-semibold transition-all bg-sky-600 text-white shadow-sm">
@@ -196,7 +196,7 @@
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1.5">1. Thư Mục / Module Kiểm Thử</label>
           <select id="moduleSelect"
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all">
+            class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all">
             <option value="all">Tất cả Thư mục (All Modules)</option>
             <option value="downloader">Downloader</option>
             <option value="creator">Creator</option>
@@ -216,7 +216,7 @@
           <div class="space-y-1.5 mb-2">
             <div class="relative">
               <input type="text" id="fileSearchInput" placeholder="Tìm nhanh file spec..."
-                class="w-full bg-slate-950/90 border border-slate-800 rounded-lg pl-2.5 pr-7 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-sky-500 transition-all">
+                class="w-full bg-slate-900/90 border border-slate-700/80 rounded-lg pl-2.5 pr-7 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-sky-500 transition-all">
               <button type="button" id="btnClearFileSearch"
                 class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 text-xs transition-colors"
                 title="Xóa từ khóa tìm kiếm">✕</button>
@@ -238,7 +238,7 @@
 
           <!-- File Checkbox List (Grouped by Folder) -->
           <div id="fileChecklistContainer"
-            class="max-h-64 overflow-y-auto custom-scroll space-y-2 p-1.5 bg-slate-950/70 rounded-xl border border-slate-800/80">
+            class="max-h-64 overflow-y-auto custom-scroll space-y-2 p-1.5 bg-slate-900/80 rounded-xl border border-slate-700/70">
             <div class="text-xs text-slate-500 text-center py-4">Đang tải danh sách file...</div>
           </div>
         </div>
@@ -255,11 +255,11 @@
           <!-- 2x2 Grid Roles: Clean, Balanced, No Clutter -->
           <div class="grid grid-cols-2 gap-2">
             <button type="button" data-role="guest"
-              class="role-btn py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-semibold hover:border-slate-700 transition-all flex items-center justify-center text-center">
+              class="role-btn py-2.5 px-3 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-400 text-xs font-semibold hover:border-slate-700 transition-all flex items-center justify-center text-center">
               <span>Guest</span>
             </button>
             <button type="button" data-role="free-user"
-              class="role-btn py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-semibold hover:border-slate-700 transition-all flex items-center justify-center text-center">
+              class="role-btn py-2.5 px-3 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-400 text-xs font-semibold hover:border-slate-700 transition-all flex items-center justify-center text-center">
               <span>Free User</span>
             </button>
             <button type="button" data-role="premium"
@@ -267,7 +267,7 @@
               <span>Premium</span>
             </button>
             <button type="button" data-role="creator"
-              class="role-btn py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-semibold hover:border-slate-700 transition-all flex items-center justify-center text-center">
+              class="role-btn py-2.5 px-3 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-400 text-xs font-semibold hover:border-slate-700 transition-all flex items-center justify-center text-center">
               <span>Creator</span>
             </button>
           </div>
@@ -291,7 +291,7 @@
               <span>Chromium</span>
             </button>
             <button type="button" id="btnBrowserFirefox"
-              class="browser-btn py-2 px-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center"
+              class="browser-btn py-2 px-3 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center"
               data-browser="firefox">
               <span>Firefox</span>
             </button>
@@ -303,7 +303,7 @@
           <label for="workersSelect" class="block text-xs font-semibold text-slate-300 mb-1.5">5. Số Luồng Chạy
             (Workers)</label>
           <select id="workersSelect"
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all">
+            class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-transparent transition-all">
             <option value="1">1</option>
             <option value="2" selected>2</option>
             <option value="3">3</option>
@@ -327,7 +327,7 @@
               <span>Mở Trình Duyệt</span>
             </button>
             <button type="button" id="btnModeHeadless"
-              class="mode-btn py-2 px-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center space-x-1.5">
+              class="mode-btn py-2 px-3 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center space-x-1.5">
               <svg class="w-4 h-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
@@ -369,14 +369,14 @@
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <!-- TOTAL -->
         <div id="cardFilterAll"
-          class="kpi-card cursor-pointer bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800 rounded-2xl p-4 shadow-sm transition-all ring-2 ring-sky-500/50">
+          class="kpi-card cursor-pointer bg-slate-800/75 hover:bg-slate-800 border border-slate-700/70 rounded-2xl p-4 shadow-sm transition-all ring-2 ring-sky-500/50">
           <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Tổng Testcases</div>
           <div id="metricTotal" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">0</div>
         </div>
 
         <!-- PASSED -->
         <div id="cardFilterPassed"
-          class="kpi-card cursor-pointer bg-slate-900/80 hover:bg-slate-800/80 border border-emerald-900/30 rounded-2xl p-4 shadow-sm transition-all">
+          class="kpi-card cursor-pointer bg-slate-800/75 hover:bg-slate-800 border border-emerald-700/40 rounded-2xl p-4 shadow-sm transition-all">
           <div class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider flex items-center">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-1.5"></span> Passed
           </div>
@@ -385,7 +385,7 @@
 
         <!-- FAILED -->
         <div id="cardFilterFailed"
-          class="kpi-card cursor-pointer bg-slate-900/80 hover:bg-slate-800/80 border border-rose-900/30 rounded-2xl p-4 shadow-sm transition-all">
+          class="kpi-card cursor-pointer bg-slate-800/75 hover:bg-slate-800 border border-rose-700/40 rounded-2xl p-4 shadow-sm transition-all">
           <div class="text-[11px] font-semibold text-rose-400 uppercase tracking-wider flex items-center">
             <span class="w-1.5 h-1.5 rounded-full bg-rose-400 mr-1.5"></span> Failed
           </div>
@@ -394,7 +394,7 @@
 
         <!-- SKIPPED -->
         <div id="cardFilterSkipped"
-          class="kpi-card cursor-pointer bg-slate-900/80 hover:bg-slate-800/80 border border-amber-900/30 rounded-2xl p-4 shadow-sm transition-all">
+          class="kpi-card cursor-pointer bg-slate-800/75 hover:bg-slate-800 border border-amber-700/40 rounded-2xl p-4 shadow-sm transition-all">
           <div class="text-[11px] font-semibold text-amber-400 uppercase tracking-wider flex items-center">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5"></span> Skipped
           </div>
@@ -403,7 +403,7 @@
       </div>
 
       <!-- PROGRESS BAR & STATUS HEADER -->
-      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-3">
+      <div class="bg-slate-800/75 border border-slate-700/70 rounded-2xl p-5 shadow-lg space-y-3">
         <div class="flex items-center justify-between">
           <div class="flex items-center space-x-2.5">
             <div id="statusDot" class="w-3 h-3 rounded-full bg-slate-600"></div>
@@ -413,7 +413,7 @@
         </div>
 
         <!-- PROGRESS BAR -->
-        <div class="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-800/80">
+        <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-700/70">
           <div id="progressBar"
             class="bg-gradient-to-r from-sky-500 to-cyan-500 h-2.5 rounded-full transition-all duration-300 w-0">
           </div>
@@ -448,11 +448,11 @@
 
       <!-- REAL-TIME TEST CASE LIST (GROUPED BY FILE OR FLAT) -->
       <div
-        class="bg-slate-900/80 border border-slate-800 rounded-2xl shadow-lg overflow-hidden flex flex-col min-h-[460px]">
+        class="bg-slate-800/75 border border-slate-700/70 rounded-2xl shadow-lg overflow-hidden flex flex-col min-h-[460px]">
 
         <!-- TOOLBAR -->
         <div
-          class="px-5 py-3.5 border-b border-slate-800 bg-slate-900/90 flex flex-wrap items-center justify-between gap-3">
+          class="px-5 py-3.5 border-b border-slate-700/70 bg-slate-800/90 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center space-x-2.5">
             <h3 class="text-xs font-bold text-slate-200 uppercase tracking-wider">Danh Sách Test Cases</h3>
             <span id="testCountBadge"
@@ -461,7 +461,7 @@
 
           <!-- Filter Tabs with Live Counters -->
           <div
-            class="flex flex-wrap items-center bg-slate-950 p-1 rounded-xl border border-slate-800 space-x-1 text-xs">
+            class="flex flex-wrap items-center bg-slate-900/90 p-1 rounded-xl border border-slate-700/70 space-x-1 text-xs">
             <button type="button" data-filter="all"
               class="filter-tab px-2.5 py-1 rounded-lg font-medium text-white bg-sky-600 shadow-sm transition-all flex items-center space-x-1.5">
               <span>Tất cả</span>
@@ -497,7 +497,7 @@
           <!-- Action Buttons (Expand/Collapse only) -->
           <div class="flex items-center space-x-2 text-xs">
             <button id="btnToggleExpandAll" title="Thu gọn hoặc mở rộng tất cả các nhóm file"
-              class="px-2.5 py-1 rounded-lg border border-slate-800 bg-slate-950 text-slate-300 hover:text-white hover:border-slate-700 text-xs font-medium transition-all flex items-center space-x-1.5 shadow-sm">
+              class="px-2.5 py-1 rounded-lg border border-slate-700/80 bg-slate-900/80 text-slate-300 hover:text-white hover:border-slate-700 text-xs font-medium transition-all flex items-center space-x-1.5 shadow-sm">
               <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
@@ -521,8 +521,8 @@
       </div>
 
       <!-- COLLAPSIBLE LIVE LOGS / TERMINAL OUTPUT -->
-      <div class="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
-        <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl overflow-hidden shadow-lg">
+        <div class="px-4 py-2.5 bg-slate-800/90 border-b border-slate-700/70 flex items-center justify-between">
           <div class="flex items-center space-x-2">
             <div class="flex space-x-1.5">
               <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
@@ -538,7 +538,7 @@
           </div>
         </div>
         <div id="logContainer"
-          class="p-3 bg-black/80 font-mono text-xs text-slate-300 h-44 overflow-y-auto custom-scroll space-y-0.5">
+          class="p-3 bg-slate-950/90 font-mono text-xs text-slate-300 h-44 overflow-y-auto custom-scroll space-y-0.5">
           <div class="text-slate-600">Sẵn sàng stream log từ Playwright runner...</div>
         </div>
       </div>
@@ -733,11 +733,11 @@
         const isCollapsed = searchQuery.length > 0 ? false : state.folderCollapsed.has(folderKey);
 
         const groupEl = document.createElement('div');
-        groupEl.className = 'folder-group rounded-xl border border-slate-800 bg-slate-950/60 overflow-hidden transition-all shadow-sm';
+        groupEl.className = 'folder-group rounded-xl border border-slate-700/80 bg-slate-900/80/60 overflow-hidden transition-all shadow-sm';
 
         // Folder Header (Đồng nhất màu sắc & font chữ, không icon)
         const headerEl = document.createElement('div');
-        headerEl.className = 'folder-header px-2.5 py-1.5 bg-slate-900/90 border-b border-slate-800/80 flex items-center justify-between cursor-pointer select-none hover:bg-slate-850 transition-colors';
+        headerEl.className = 'folder-header px-2.5 py-1.5 bg-slate-800/90 border-b border-slate-700/70/80 flex items-center justify-between cursor-pointer select-none hover:bg-slate-850 transition-colors';
 
         headerEl.innerHTML = `
           <div class="flex items-center space-x-2 truncate flex-1 mr-2">
@@ -989,7 +989,7 @@
         if (isSelected) {
           btn.className = 'role-btn py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all flex items-center justify-center text-center bg-sky-600/20 border-sky-500/50 text-sky-200 shadow-sm';
         } else {
-          btn.className = 'role-btn py-2.5 px-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-semibold hover:border-slate-700 transition-all flex items-center justify-center text-center';
+          btn.className = 'role-btn py-2.5 px-3 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-400 text-xs font-semibold hover:border-slate-700 transition-all flex items-center justify-center text-center';
         }
       });
 
@@ -1060,13 +1060,13 @@
       if (hasChromium) {
         btnBrowserChromium.className = 'browser-btn py-2 px-3 rounded-xl border text-xs font-medium transition-all flex items-center justify-center bg-sky-600/20 border-sky-500/50 text-sky-200 shadow-sm';
       } else {
-        btnBrowserChromium.className = 'browser-btn py-2 px-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center';
+        btnBrowserChromium.className = 'browser-btn py-2 px-3 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center';
       }
 
       if (hasFirefox) {
         btnBrowserFirefox.className = 'browser-btn py-2 px-3 rounded-xl border text-xs font-medium transition-all flex items-center justify-center bg-sky-600/20 border-sky-500/50 text-sky-200 shadow-sm';
       } else {
-        btnBrowserFirefox.className = 'browser-btn py-2 px-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center';
+        btnBrowserFirefox.className = 'browser-btn py-2 px-3 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center';
       }
 
       if (hasChromium && hasFirefox) {
@@ -1110,10 +1110,10 @@
       state.headed = headed;
       if (headed) {
         btnModeHeaded.className = 'mode-btn py-2 px-3 rounded-xl border text-xs font-medium transition-all flex items-center justify-center space-x-1.5 bg-sky-600/20 border-sky-500/50 text-sky-200 shadow-sm';
-        btnModeHeadless.className = 'mode-btn py-2 px-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center space-x-1.5';
+        btnModeHeadless.className = 'mode-btn py-2 px-3 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center space-x-1.5';
       } else {
         btnModeHeadless.className = 'mode-btn py-2 px-3 rounded-xl border text-xs font-medium transition-all flex items-center justify-center space-x-1.5 bg-sky-600/20 border-sky-500/50 text-sky-200 shadow-sm';
-        btnModeHeaded.className = 'mode-btn py-2 px-3 rounded-xl border border-slate-800 bg-slate-950 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center space-x-1.5';
+        btnModeHeaded.className = 'mode-btn py-2 px-3 rounded-xl border border-slate-700/80 bg-slate-900/80 text-slate-400 text-xs font-medium hover:border-slate-700 transition-all flex items-center justify-center space-x-1.5';
       }
     }
 
