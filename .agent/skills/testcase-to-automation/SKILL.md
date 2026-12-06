@@ -1,32 +1,33 @@
 ---
 name: testcase-to-automation
-description: Chuyển đổi bộ Test Case (docs/testcases/*.md) kết hợp tài liệu Spec (docs/specs/*.md) thành Page Objects và kịch bản Playwright TypeScript (.spec.ts) chuẩn dự án Photo-AC & Illust-AC. Tuân thủ nghiêm ngặt POM, Blast Radius, Cross-Role Parity, xác minh DOM thực tế và chạy kiểm định Chromium/Firefox.
+description: Chuyển đổi bộ Test Case (docs/testcases/*.md) kết hợp tài liệu Spec (docs/specs/*.md) thành Page Objects và kịch bản Playwright TypeScript (.spec.ts) chuẩn dự án Illust-AC & Photo-AC (ưu tiên Desktop). Tuân thủ nghiêm ngặt POM, Blast Radius, Cross-Role Parity, xác minh DOM thực tế và chạy kiểm định đa trình duyệt.
 ---
 
 # MỤC TIÊU
-Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md`) thành mã nguồn kiểm thử tự động **Playwright TypeScript** sạch, không gây hồi quy (Zero Regression), đồng bộ 100% với kiến trúc hiện có của dự án `Photo-AC` & `Illust-AC` và chạy Pass trên cả **Chromium** và **Firefox**.
+Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9 cột) thành mã nguồn kiểm thử tự động **Playwright TypeScript** trên **Desktop** sạch, không gây hồi quy (Zero Regression), đồng bộ 100% với kiến trúc chuẩn của dự án `Illust-AC` & `Photo-AC` và chạy Pass trên các trình duyệt cấu hình trong project.
 
 ---
 
 # QUY TRÌNH THỰC HIỆN (BẮT BUỘC)
 
 ## 1. Đọc & Lọc phạm vi (Input & Scope Filtering)
-- Đọc file Test Case (`<site>/docs/testcases/*.md`) và file Spec tham chiếu (`<site>/docs/specs/*.md`).
+- Đọc file Test Case (`<site>/docs/testcases/*-testcases.md`) và file Spec tham chiếu (`<site>/docs/specs/*-spec.md`).
 - **Lọc theo cờ Automation trong cột `Note`:**
   - **Chỉ chuyển đổi các Test Case có nhãn `Auto: Yes`.**
   - **Bỏ qua** các case `Auto: Manual-Only` và `Auto: Blocked ([CL-xx])` — tuyệt đối không tự bịa assertion cho các case chưa chốt `[Assumption]`. Liệt kê danh sách case đã bỏ qua trong báo cáo cuối.
-- **Xác định Site & Phân vùng thư mục đích:**
-  - `Photo-AC` ➔ làm việc trong `photo-ac/`
+- **Xác định Site & Phân vùng thư mục đích (Ưu tiên Desktop):**
   - `Illust-AC` ➔ làm việc trong `illust-ac/`
-  - Phân vùng file `.spec.ts` đúng chuẩn Role (không tạo ở gốc `downloader/`, không lặp tên role trong tên file):
+  - `Photo-AC` ➔ làm việc trong `photo-ac/`
+  - Phân vùng file `.spec.ts` đúng chuẩn Role (không tạo ở gốc `downloader/`, không lặp tên role trong tên file, **TUYỆT ĐỐI KHÔNG tạo thư mục `src/tests/e2e/`** vì `playwright.config.ts` ánh xạ `storageState` theo thư mục Role):
     - `src/tests/downloader/guest/<feature>.spec.ts`
     - `src/tests/downloader/free-user/<feature>.spec.ts`
     - `src/tests/downloader/premium/<feature>.spec.ts`
     - `src/tests/creator/<feature>.spec.ts`
     - `src/tests/auth/<feature>.spec.ts`
-    - `src/tests/mobile/<feature>-mobile.spec.ts`
+  - *(Với bộ `*-e2e-testcases.md` hoặc kịch bản liên kết nhiều màn hình, đặt `.spec.ts` trong đúng thư mục Role thực hiện luồng đó và kết hợp nhiều Page Object fixtures từ `base.fixture.ts`, vẫn giữ nguyên chuẩn `1 URL Route = 1 Page Object`).*
+  - *(Chỉ tạo `src/tests/mobile/<feature>-mobile.spec.ts` khi người dùng yêu cầu riêng Mobile và site đó có cấu hình mobile project/fixture tương ứng).*
 
-## 2. Kiểm tra Feature Catalog & Code Hiện Có (Blast Radius Audit)
+## 2. Kiểm tra Feature Catalog, Code Hiện Có & Xử lý Xung đột File Cũ (Blast Radius Audit)
 - **Kiểm tra Feature Catalog (`.agent/rules/features/`):**
   - Nếu có file catalog tương ứng (`search.md`, `download.md`, `creator.md`, `auth.md`), đọc để nắm quy tắc đặc thù của feature.
   - **Nếu CHƯA có file feature trong `.agent/rules/features/`:** Lấy file Spec (`docs/specs/*.md`) và DOM thực tế trên trình duyệt làm chuẩn duy nhất; sau khi hoàn tất có thể đề xuất tạo catalog mới từ `.agent/rules/features/_TEMPLATE.md`.
@@ -35,7 +36,10 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md`) thành mã 
   - Tuân thủ **Blast Radius (`code_review_rules.md`)**:
     - Hạn chế tối đa sửa file **Tier 1** (`base.fixture.ts`, `base.page.ts`, `playwright.config.ts`). Chỉ bổ sung fixture Page mới nếu tạo Page Object mới.
     - Với file **Tier 2** (Page/Helper dùng chung), tìm toàn bộ callers trước khi sửa; chỉ mở rộng bằng method mới hoặc optional parameter (Open-Closed Principle), tuyệt đối không phá vỡ signature cũ.
-  - Đọc file `.spec.ts` đích (nếu đã có) để bổ sung các `TC-...` còn thiếu, tránh làm gãy các test case đang chạy ổn định.
+- **Đối chiếu file `.spec.ts` đích (nếu đã tồn tại):**
+  - Kiểm tra xem file `.spec.ts` hiện có dùng bộ `TC-...` cũ hay đang gộp nhiều URL Route vào 1 file không.
+  - **Tuyệt đối không append mù quáng** nếu mã `TC-...` bị trùng/lệch nghĩa với file Test Case mới; thay vào đó, đối chiếu và cập nhật/chuẩn hóa lại file spec theo bộ Test Case mới (hoặc tách route khác sang đúng spec riêng theo chuẩn 1 Route = 1 Page/Spec).
+  - **Không sao chép anti-pattern từ file cũ trong repo** (như gắn `@smoke`/`@creator` trong `describe`/title, `allure.tag('ui')`, hoặc assertion lỏng `expect(a || b).toBeTruthy()`). Luôn lấy `automation_rules.md` và skill này làm chuẩn duy nhất.
 
 ## 3. Xác minh DOM thực tế trước khi code (Zero Guessing)
 - Đối chiếu các selector gợi ý trong Spec (Mục 3 & Mục 5) với Page Object hiện có.
@@ -55,29 +59,35 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md`) thành mã 
   - Không dùng `.catch(() => {})` nuốt lỗi timeout rồi `click({ force: true })` trên dropdown động.
 
 ### 4.2 Tầng Test Spec (`src/tests/.../*.spec.ts`)
-- **Import bắt buộc:** `import { test, expect } from '../../fixtures/base.fixture';` (hoặc `../../../fixtures/base.fixture`). **Cấm** import từ `@playwright/test`.
-- **Tiêu đề Test sạch Tag:** Dùng đúng mã ID từ file Test Case: `TC-[MODULE]-[ROLE]-[001]: Mô tả ngắn gọn`. **Cấm** gắn `@smoke`, `@creator`, `@guest`... vào tiêu đề test.
+- **Import bắt buộc:** `import { test, expect } from '../../fixtures/base.fixture';` (hoặc `../../../fixtures/base.fixture`). **Cấm** import từ `@playwright/test`. *(Ngoại lệ: chỉ dùng `mobile.fixture.ts` nếu viết test riêng trong `src/tests/mobile/`).*
+- **Tiêu đề Test sạch Tag:** Dùng đúng mã ID từ file Test Case: `TC-[MODULE]-[ROLE]-[001]: Mô tả ngắn gọn`. **Cấm** gắn `@smoke`, `@creator`, `@guest`... vào tiêu đề test hoặc `test.describe`.
 - **Cấu trúc `test.step` & Ngôn ngữ:**
   - Tiêu đề test và mô tả `test.step('...')` viết bằng **Tiếng Việt**, giữ nguyên UI text tiếng Nhật gốc trong dấu ngoặc/quote.
   - Nếu có luồng tìm kiếm, gom `homePage.search()` và `searchResultPage.waitForResultDisplay()` vào **chung 1 `test.step`**.
-  - Tuân thủ **Cross-Role Parity (`automation_rules.md §6`)** nếu viết cho nhiều Role của cùng tính năng.
-- **Session & Ad-Blocker:**
+  - Tuân thủ **Cross-Role Parity (`automation_rules.md §6`)** khi viết cho nhiều Role của cùng tính năng (đồng bộ tên biến, keyword, `test.step`, `expect`, tên evidence kebab-case, và `test.setTimeout`).
+- **Session, Ad-Blocker & Parallel Isolation:**
   - Guest: `test.use({ storageState: { cookies: [], origins: [] } });` + `await enableAdBlocker(page);` trong `beforeEach`.
   - Free User: `await enableAdBlocker(page);` trong `beforeEach`.
   - Free / Premium / Creator: để `playwright.config.ts` tự inject `storageState`, **cấm** đọc/ghi đè `.auth/*.json`.
+  - Với các suite có thay đổi state tài khoản chung (Upload ➔ Verify list ➔ Delete, Profile Edit), dùng `test.describe.configure({ mode: 'serial' })` hoặc dữ liệu cô lập theo timestamp để tránh xung đột khi `fullyParallel: true`.
+- **Quy tắc Nghiệp vụ & Tiện ích Bắt buộc (`utilities_guide.md` & `features/`):**
+  - **Download (Photo-AC):** Chỉ tương tác/tải tác phẩm của creator **`ACworks`** (`ID: 1651238`, `/profile/43626`), cấm tải ảnh của creator khác.
+  - **Search Guest/Free:** Mock `**/ajax/public/is_enable_search` (`search_zancnt: 4`) trong `beforeEach` ở các test search/filter thông thường (trừ case test Limit Modal).
+  - **PDF Receipts (`/user/receipts`):** Dùng `PdfUtils.saveAndAttach()`, `validatePdfStructure()`, `verifyContent()`.
+  - **Email / Đăng ký ảo:** Dùng `EmailVerificationHelper` (kèm `test.setTimeout(90_000)`) hoặc `MailTmHelper` bọc trong `try ... finally` (`deleteAccount()`, `dispose()`).
+  - **Staging HTTP Basic Auth:** Kiểm tra `playwright.config.ts` của project đích đã có `httpCredentials` cho Role đó chưa nếu chạy trên môi trường Staging có Basic Auth.
 - **Web-First Assertions & Evidence:**
   - Luôn đặt Web-First assertion (`await expect(locator.first()).toBeVisible()`) trước khi gọi `.count()`.
   - Dùng `captureEvidenceWithUrl(page, testInfo, 'kebab-case-name')` cho các điểm kiểm chứng quan trọng (không chứa khoảng trắng; bỏ tham số `testInfo` nếu test không gọi chụp ảnh).
-- **Quản lý Dữ liệu Test & Cleanup:**
-  - Dùng `src/utils/test-data.ts` cho dữ liệu định danh; bọc `MailTmHelper` trong `try ... finally` để xóa hòm thư.
-  - Nếu Test Case có ghi chú `Cleanup` (VD: upload tác phẩm mới), thực hiện xóa/dọn dữ liệu test ở bước cuối hoặc `afterEach` để đảm bảo tính độc lập (Isolation).
-- **Zero Anti-Patterns:** Cấm `test.only`, `page.waitForTimeout`, `console.log` debug, code comment thừa, URL query param bypass UI.
+- **Cleanup & Zero Anti-Patterns:**
+  - Nếu Test Case có ghi chú `Cleanup` (VD: upload tác phẩm mới), thực hiện xóa/dọn dữ liệu test ở bước cuối hoặc `afterEach`.
+  - Cấm `test.only`, `page.waitForTimeout`, `console.log` debug, code comment thừa, URL query param bypass UI.
 
 ## 5. Kiểm định Bắt buộc & Dọn dẹp (Verification & Cleanup)
-1. **Type Check:** Chạy `npx tsc --noEmit` tại thư mục site (`photo-ac/` hoặc `illust-ac/`), bắt buộc 0 lỗi.
-2. **Chạy Test Thực Tế (Chromium & Firefox):**
-   - Chạy bộ `.spec.ts` vừa tạo/cập nhật trên cả project `chromium-*` và `firefox-*` tương ứng với Role (headed khi debug, verify pass 100%).
+1. **Type Check:** Chạy `npx tsc --noEmit` tại thư mục site (`illust-ac/` hoặc `photo-ac/`), bắt buộc 0 lỗi.
+2. **Chạy Test Thực Tế (Desktop):**
+   - Chạy bộ `.spec.ts` vừa tạo/cập nhật trên cả project `chromium-*` và `firefox-*` tương ứng với Role (và `webkit-guest` nếu là test cho Guest).
    - Nếu có sửa file Tier 1 hoặc Tier 2, chạy thêm regression các `.spec.ts` liên quan.
 3. **Cleanup & Báo cáo:**
    - Xóa mọi file debug/tạm thời phát sinh; xác nhận workspace sạch.
-   - Báo cáo rõ: danh sách file đã tạo/sửa, số TC đã automate vs số TC bỏ qua (`Manual-Only` / `Blocked`), kết quả `tsc --noEmit` và kết quả chạy test thực tế trên Chromium & Firefox.
+   - Báo cáo rõ: danh sách file đã tạo/sửa, số TC đã automate vs số TC bỏ qua (`Manual-Only` / `Blocked`), kết quả `tsc --noEmit` và kết quả chạy test thực tế trên từng browser project.
