@@ -1,166 +1,145 @@
 ---
-description: Phan tich requirement document (Jira ticket, .doc, user story) — sinh tai lieu phan tich chi tiet, KHONG sinh test cases.
+description: Phân tích requirement document (Jira ticket, .doc, user story, mockup) — phát hiện điểm mơ hồ (AMB-XX) và rủi ro (RISK-XX), KHÔNG sinh test cases.
 ---
 
-> **BẮT BUỘC (MANDATORY SKILL):** Bạn PHẢI nạp và đọc kỹ nội dung của skill **`requirements_analyzer`** (tại `.agent/skills/requirements_analyzer/SKILL.md`) để hiểu cách phân tích yêu cầu chuẩn trước khi bắt đầu.
+> **BẮT BUỘC (MANDATORY SKILL & RULES):** Bạn PHẢI nạp và đọc kỹ nội dung của skill **`requirements_analyzer`** (tại `.agent/skills/requirements_analyzer/SKILL.md`) và tuân thủ `.agent/rules/automation_rules.md` trước khi bắt đầu. Nếu ticket thuộc **Photo-AC** hoặc **Illust-AC**, đối chiếu thêm Feature Catalog tại `.agent/rules/features/README.md` và các file Spec hiện có trong `<site>/docs/specs/`.
 
 # Workflow: Phân Tích Requirement Document
 
-Workflow này phân tích requirement documents (Jira tickets, file .doc, user stories, design mockups) và sinh ra tài liệu phân tích chi tiết. **KHÔNG sinh test cases** — chỉ tập trung vào hiểu, phân rã, và phát hiện rủi ro/điểm mơ hồ trong yêu cầu.
+Workflow này phân tích **tài liệu yêu cầu có sẵn** (Jira tickets, file `.doc`/`.md`, user stories, design mockups) và xuất tài liệu phân tích chi tiết. **KHÔNG sinh test cases** — chỉ tập trung hiểu nghiệp vụ, phân rã Acceptance Criteria, trích xuất Field Specifications và phát hiện điểm mơ hồ/rủi ro để làm rõ với PO/BA.
+
+> **Phân biệt phạm vi với `/generate_spec_from_url`:**
+> - Dùng **`/analyze_requirement_document`** khi đầu vào là **tài liệu / Jira ticket / mockup**.
+> - Dùng **`/generate_spec_from_url`** (skill `url-to-spec`) khi đầu vào là **URL hệ thống đang chạy** cần khảo sát trực tiếp trên trình duyệt để viết Functional Spec.
+
+---
 
 ## Khi Nào Sử Dụng
 
-- User cung cấp Jira ticket (.doc) hoặc requirement document và yêu cầu "phân tích"
-- User muốn hiểu rõ scope, acceptance criteria, và dependencies trước khi viết test
-- User cần danh sách các điểm mơ hồ (ambiguities) để làm rõ với PO/BA
-- User nói: "phan tich requirement", "review yeu cau", "analyze this ticket"
+- User cung cấp Jira ticket (`.doc`), file đặc tả thô, hoặc user story và yêu cầu "phân tích yêu cầu" / "review ticket".
+- User muốn nắm rõ scope, acceptance criteria, dependencies và mâu thuẫn với hệ thống hiện tại trước khi viết test.
+- User cần danh sách câu hỏi làm rõ (`AMB-XX`) để trao đổi với PO/BA/Dev.
+
+---
 
 ## Đầu Vào (Input)
 
-Agent cần thu thập từ user:
-
 | # | Input | Bắt buộc | Mô tả |
 |---|---|---|---|
-| 1 | **Requirement document** | Có | File .doc, .md, URL Jira, hoặc text mô tả yêu cầu |
-| 2 | **Mockup/Screenshot** | Khuyến khích | Hình ảnh UI design, wireframe, hoặc screenshot hiện tại |
-| 3 | **Tickets liên quan** | Tùy chọn | Các ticket phụ thuộc hoặc liên quan |
-| 4 | **Thông tin bổ sung** | Tùy chọn | Thông tin về hệ thống hiện tại, business domain |
+| 1 | **Requirement document** | Có | File `.doc`, `.md`, URL Jira, hoặc nội dung mô tả yêu cầu |
+| 2 | **Mockup / Screenshot** | Khuyến khích | Hình ảnh UI design, wireframe hoặc ảnh màn hình hiện tại |
+| 3 | **Tickets liên quan** | Tùy chọn | Các ticket phụ thuộc hoặc tham chiếu trong AC |
+| 4 | **Site / Hệ thống áp dụng** | Khuyến khích | `Photo-AC`, `Illust-AC`, hoặc tên hệ thống khác |
 
-> Nếu user chỉ cung cấp file .doc mà không có mockup, agent vẫn phải phân tích đầy đủ dựa trên nội dung document. Nếu có mockup/screenshot, agent phân tích UI chi tiết hơn.
+> Nếu user chỉ cung cấp document mà không có mockup, vẫn phân tích đầy đủ dựa trên document. Nếu có mockup/screenshot, phân tích chi tiết UI và so sánh phát hiện bất nhất.
 
-## Các Bước Thực Hiện
+---
 
-### Bước 1: Thu Thập và Đọc Hiểu
+## Các Bước Thực Hiện (6 Bước)
 
-1. **Đọc requirement document** được user cung cấp (file .doc, .md, hoặc URL)
-   - Nếu file .doc format HTML (export từ Jira): parse HTML để trích xuất nội dung
-   - Xác định: Ticket ID, Type, Priority, Status, Reporter, Assignee, Fix Version, Sprint, Labels
-2. **Đọc mockup/screenshot** nếu có — phân tích UI layout, components, fields
-3. **Kiểm tra tickets liên quan** nếu có — đọc và tóm tắt dependencies
-4. **Xác nhận** đã nắm được bối cảnh — tiếp tục phân tích
+### Bước 1: Thu Thập, Đọc Hiểu & Kiểm Tra Ngữ Cảnh Hệ Thống
+
+1. **Đọc requirement document** được user cung cấp (nếu file `.doc` export HTML từ Jira thì trích xuất sạch nội dung; **không bỏ qua Jira comments**).
+   - Xác định: Ticket ID, Type, Priority, Status, Reporter, Assignee, Fix Version, Sprint, Labels.
+2. **Đọc mockup/screenshot** và **tickets liên quan** (nếu có).
+3. **Đối chiếu hệ thống hiện hữu (nếu thuộc Photo-AC / Illust-AC):**
+   - Kiểm tra Feature Catalog tại `.agent/rules/features/` và file Spec liên quan trong `<site>/docs/specs/` để phát hiện thay đổi/conflict so với hành vi đang chạy theo từng Role (`Guest`, `Free User`, `Premium User`, `Creator`).
 
 ### Bước 2: Trích Xuất Thông Tin Cốt Lõi
 
-1. **Tổng quan Ticket** — Bảng metadata (ID, Type, Priority, Status, Sprint, Assignee...)
-2. **User Story** — Trích xuất format "As a... I want... So that..."
-3. **Phạm vi áp dụng (Scope)** — Xác định rõ các module/page/component bị ảnh hưởng
-4. **Acceptance Criteria** — Phân rã từng AC thành các nhóm logic, bao gồm:
-   - Mô tả chi tiết từng AC
-   - Bảng so sánh (nếu có cột mới, field mới, rule mới)
-   - Phân biệt rõ mặc định vs tùy chọn
+1. **Tổng quan Ticket:** Bảng metadata đầy đủ.
+2. **User Story:** Trích xuất theo cấu trúc *"As a... I want... So that..."*.
+3. **Phạm vi áp dụng (Scope):** Liệt kê rõ Site, Modules, Pages, Components và User Roles bị ảnh hưởng.
+4. **Acceptance Criteria:** Phân rã từng AC thành nhóm logic, phân biệt rõ hành vi mặc định vs tùy chọn, và giữ nguyên chuỗi UI gốc (ví dụ Tiếng Nhật: phân biệt Kanji `口` vs Katakana `ロ`, khoảng trắng full-width `\u3000`).
 
-### Bước 3: Phân Tích UI từ Mockup (nếu có)
+### Bước 3: Phân Tích UI & Đặc Tả Trường Dữ Liệu (Kết Hợp `requirements_analyzer`)
 
-Nếu user cung cấp mockup/screenshot:
+1. **Mô tả layout & components** từ mockup/document (Breadcrumb, Header, Sidebar, Main content, Tables, Forms, Modals, Buttons, Dropdowns, Tabs).
+2. **Lập bảng Đặc Tả Trường Dữ Liệu (Field Specifications)** theo chuẩn `requirements_analyzer`:
+   - `Tên trường (Label gốc trên UI)` | `Loại (Type UI)` | `Bắt buộc` | `Validation Rules / Giá trị mặc định` | `Ghi chú`
+3. **Đối chiếu mockup vs document:** Ghi rõ mọi điểm không nhất quán về tên nhãn, định dạng, bố cục hoặc hành vi.
 
-1. **Mô tả layout** — Breadcrumb, header, sidebar, main content, footer
-2. **Liệt kê components** — Tables, forms, modals, buttons, dropdowns, tabs
-3. **Chi tiết fields** — Tên field, loại (input/dropdown/date picker), label, placeholder
-4. **So sánh** mockup với document — phát hiện sự không nhất quán
-5. **Ghi lại quan sát** vào carousel trong artifact (nếu hình có sẵn)
+### Bước 4: Phân Tích Dependencies & Business Rules
 
-### Bước 4: Phân Tích Dependencies
+1. Tóm tắt nội dung từng ticket/feature phụ thuộc (kèm mockup phụ thuộc nếu có).
+2. Tổng hợp **Business Rules** từ toàn bộ tài liệu + mockups, đánh dấu rõ rule nào từ ticket chính vs ticket phụ thuộc vs hệ thống hiện tại.
 
-1. Xác định các ticket/feature liên quan
-2. Đọc và tóm tắt nội dung ticket phụ thuộc
-3. Nếu có mockup riêng cho dependency — phân tích UI chi tiết
-4. Tổng hợp **Business Rules** từ tất cả requirements + mockups
-5. Đánh dấu rõ quy tắc nào từ ticket chính vs ticket phụ thuộc
+### Bước 5: Phát Hiện Điểm Mơ Hồ (`AMB-XX`) và Rủi Ro (`RISK-XX`) — Trọng Tâm
 
-### Bước 5: Phát Hiện Điểm Mơ Hồ và Rủi Ro (Trọng Tâm)
+1. **Điểm Mơ Hồ (Ambiguities — `AMB-XX`):**
+   - Mỗi điểm ghi rõ: **Mã (`AMB-01`...)** | **Câu hỏi cần làm rõ** | **Nguy cơ nếu chưa chốt** | **Mức độ (`Cao` / `Trung bình` / `Thấp`)**.
+   - Soát kỹ: từ khóa mơ hồ (*"where applicable"*, *"as needed"*, *"similar to"*, *"etc."*), thiếu validation (min/max/format/required), edge case (data rỗng, concurrent, phân quyền Role), bất nhất document vs mockup, conflict giữa requirement mới và Feature Catalog cũ.
+   - *(Lưu ý: Các mã `AMB-XX` chưa được giải đáp sẽ được ánh xạ trực tiếp sang danh sách `[CL-xx]` khi chuyển sang bước sinh Test Case theo `spec-to-testcase`.)*
+2. **Rủi Ro Kiểm Thử (Testing Risks — `RISK-XX`):**
+   - Mỗi rủi ro ghi rõ: **Mã (`RISK-01`...)** | **Tên rủi ro** | **Mô tả** | **Cách giảm thiểu**.
 
-> Đây là phần **giá trị cao nhất** của workflow — phát hiện những gì requirement KHÔNG nói rõ.
+### Bước 6: Tổng Hợp, Xuất Artifact & Dọn Dẹp
 
-**5.1. Điểm Mơ Hồ (Ambiguities):**
+1. Lập **Ma trận trạng thái** (nếu có state transitions), **Checklist AC** dạng checkbox và **Khuyến nghị kiểm thử** (top các điểm cần chú ý — KHÔNG phải test cases).
+2. Xuất toàn bộ phân tích thành Artifact Markdown theo cấu trúc chuẩn bên dưới (copy ảnh vào thư mục artifacts nếu cần embed).
+3. Xóa mọi file trung gian tạm (nếu có phát sinh khi parse `.doc`/HTML) và báo cáo **`🧹 Cleanup Summary`**.
 
-Với mỗi điểm mơ hồ, ghi rõ:
-- **Mã:** AMB-XX (đánh số tuần tự)
-- **Câu hỏi:** Mô tả rõ ràng điều gì chưa rõ
-- **Nguy cơ:** Impact nếu không được giải quyết
-- **Mức độ:** Cao / Trung bình / Thấp
-
-Các hướng phát hiện điểm mơ hồ:
-- Từ khóa mơ hồ: "where applicable", "as needed", "similar to", "etc."
-- Validation rules thiếu: min/max, format, required/optional
-- Hành vi edge case: lỗi mạng, concurrent access, trống data
-- Sự không nhất quán giữa document và mockup (tên cột, format, layout)
-- Threshold/config chưa xác định
-- Conflict giữa requirements cũ và mới
-
-**5.2. Rủi Ro Kiểm Thử (Testing Risks):**
-
-Với mỗi rủi ro, ghi rõ:
-- **Mã:** RISK-XX
-- **Tên rủi ro**
-- **Mô tả**
-- **Cách giảm thiểu**
-
-### Bước 6: Tổng Hợp và Trình Bày
-
-1. **Ma trận trạng thái** (nếu có state transitions) — bảng mapping trạng thái → hành vi
-2. **Checklist AC** — Tóm tắt tất cả AC dạng checkbox, nhóm theo chức năng
-3. **Khuyến nghị kiểm thử** — Gợi ý top 10 điều cần quan tâm nhất khi test
-4. **Xuất Artifact** — Lưu toàn bộ phân tích vào file `.md`
+---
 
 ## Cấu Trúc Output (Template Artifact)
 
-Agent PHẢI xuất artifact theo cấu trúc sau:
-
 ```markdown
-# Phan Tich Requirement: [TICKET-ID]
+# Phân Tích Requirement: [TICKET-ID]
 ## [Ticket Title]
 
-## 1. Tong Quan Ticket
-(Bang metadata)
+## 1. Tổng Quan Ticket
+(Bảng metadata)
 
 ## 2. User Story
 (As a... I want... So that...)
 
-## 3. Pham Vi Ap Dung (Scope)
-(Bang liet ke modules/pages bi anh huong)
+## 3. Phạm Vi Áp Dụng (Scope & Roles)
+(Bảng liệt kê site/modules/pages/roles bị ảnh hưởng)
 
-## 4. Acceptance Criteria — Phan Tich Chi Tiet
-### 4.1. [Nhom AC 1]
-### 4.N. [Nhom AC N]
+## 4. Acceptance Criteria — Phân Tích Chi Tiết
+### 4.1. [Nhóm AC 1]
+### 4.N. [Nhóm AC N]
 
-## 5. Phu Thuoc (Dependencies)
-### 5.1. [Ticket phu thuoc]
-#### 5.1.N. Business Rules tong hop
+## 5. Đặc Tả Trường Dữ Liệu & Phân Tích Mockup
+### 5.1. Bảng Field Specifications (Label gốc, Type UI, Bắt buộc, Validation Rules, Ghi chú)
+### 5.2. Quan Sát Mockup & Bất Nhất Với Document
 
-## 6. Phan Tich Mockup/Screenshot
-### 6.N. [Mockup N]
+## 6. Phụ Thuộc & Business Rules Tổng Hợp (Dependencies)
+### 6.1. [Ticket phụ thuộc / Đối chiếu Feature Catalog hiện tại]
+### 6.2. Business Rules tổng hợp
 
-## 7. Cac Diem Mo Ho va Rui Ro
-### 7.1. Diem Mo Ho (Ambiguities)
-(Bang: #, Cau hoi, Nguy co, Muc do)
-### 7.2. Rui Ro Kiem Thu
-(Bang: #, Rui ro, Mo ta, Cach giam thieu)
+## 7. Các Điểm Mơ Hồ và Rủi Ro
+### 7.1. Điểm Mơ Hồ (Ambiguities — AMB-XX)
+(Bảng: Mã, Câu hỏi, Nguy cơ, Mức độ)
+### 7.2. Rủi Ro Kiểm Thử (Testing Risks — RISK-XX)
+(Bảng: Mã, Rủi ro, Mô tả, Cách giảm thiểu)
 
-## 8. Ma Tran Trang Thai (neu applicable)
-(Bang state → behavior)
+## 8. Ma Trận Trạng Thái (nếu applicable)
+(Bảng state → behavior)
 
-## 9. Tom Tat Acceptance Criteria (Checklist)
-(Checkbox nhom theo chuc nang)
+## 9. Tóm Tắt Acceptance Criteria (Checklist)
+(Checkbox nhóm theo chức năng)
 
-## 10. Khuyen Nghi Cho Kiem Thu
-(Danh sach goi y, KHONG phai test cases)
+## 10. Khuyến Nghị Cho Kiểm Thử
+(Danh sách gợi ý trọng tâm — KHÔNG phải test cases)
 ```
+
+---
 
 ## Quy Tắc Quan Trọng
 
-- KHÔNG sinh test cases — workflow này chỉ phân tích, không tạo test case
-- KHÔNG tự đoán business logic nếu document không nói rõ — đưa vào Ambiguities
-- KHÔNG bỏ qua comments trong Jira ticket — comments thường chứa thông tin quan trọng
-- PHẢI đọc tickets liên quan nếu được reference trong AC
-- PHẢI phân tích mockup chi tiết nếu được cung cấp (fields, layout, interactions)
-- PHẢI ghi rõ sự không nhất quán giữa document và mockup
-- PHẢI viết bằng Tiếng Việt, format Markdown, xuất Artifact
-- PHẢI copy hình ảnh vào thư mục artifacts nếu cần embed trong artifact
+- **KHÔNG sinh test cases** — workflow này chỉ phân tích yêu cầu.
+- **KHÔNG tự suy diễn business logic** khi tài liệu không nói rõ — đưa toàn bộ vào mục `AMB-XX`.
+- **Giữ nguyên chuỗi UI gốc** (Tiếng Nhật / đa ngôn ngữ) trong document/mockup.
+- **An toàn dữ liệu:** Không in thông tin nhạy cảm (credentials, token, connection string); không để sót file tạm ngoài `/tmp/`.
+- Viết bằng **Tiếng Việt**, format Markdown chuẩn, xuất Artifact.
+
+---
 
 ## Mối Quan Hệ Với Workflows Khác
 
 | Sau khi phân tích xong | Workflow tiếp theo |
 |---|---|
-| Cần sinh test cases nhanh | `/generate_testcases_from_requirements` |
-| Cần sinh test cases bài bản (RBT 6 bước) | `/generate_manual_testcases_rbt` |
-| Cần sinh automation scripts | `/generate_automation_from_testcases` |
+| Cần khảo sát thêm màn hình thực tế trên trình duyệt để viết Spec | `/generate_spec_from_url` |
+| Cần sinh bộ Test Case chuẩn bảng 9 cột (Quick hoặc Interactive RBT) | `/generate_testcases_from_requirements` |
+| Cần sinh automation scripts từ bộ Test Case đã có | `/generate_automation_from_testcases` |

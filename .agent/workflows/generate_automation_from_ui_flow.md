@@ -1,229 +1,177 @@
 ---
-description: Thuc thi UI flow truc tiep tren browser, thu thap locators tu DOM thuc te, va sinh automation scripts Playwright TypeScript.
+description: Thực thi UI flow trực tiếp trên browser bằng Playwright MCP (1920x1080), thu thập locators thực tế từ DOM và sinh automation scripts Playwright TypeScript chuẩn dự án.
 ---
 
 # Workflow: Sinh Automation từ UI Flow (Playwright TypeScript)
 
-> **BẮT BUỘC (MANDATORY SKILL):** Bạn PHẢI nạp và đọc kỹ nội dung của skill **`ui_debug_agent`** (tại `.agent/skills/ui_debug_agent/SKILL.md`) trước khi bắt đầu. Ngoài ra tham khảo thêm skill **`smart_locator_agent`** để sinh locator ổn định và **`qa_automation_engineer`** cho quy tắc automation chung.
+> **BẮT BUỘC (MANDATORY SKILLS & RULES):** Trước khi bắt đầu, bạn PHẢI nạp và tuân thủ:
+> - Skill **`.agent/skills/url-to-spec/SKILL.md`** — Quy chuẩn khảo sát UI trực tiếp, an toàn Production, xử lý Auth/Ad/DOM
+> - Skill **`.agent/skills/testcase-to-automation/SKILL.md`** — Quy chuẩn sinh POM, Test Spec, Blast Radius & kiểm định đa trình duyệt
+> - Skill **`.agent/skills/code-review-guardian/SKILL.md`** — Sign-off Checklist 17 tiêu chí & Zero Regression
+> - Rules: `.agent/rules/automation_rules.md`, `.agent/rules/playwright_coding_standards.md`, `.agent/rules/utilities_guide.md`, `.agent/rules/features/README.md`
 
-Workflow này giúp agent **thực thi trực tiếp** một chuỗi thao tác UI trên browser thực, thu thập locators từ DOM thực tế, và sinh automation scripts hoàn chỉnh — tất cả trong một luồng tự động, không cần manual test case có sẵn.
+Workflow này giúp agent **thực thi trực tiếp** một chuỗi thao tác UI trên browser thực bằng Playwright MCP, thu thập locators đã xác minh từ DOM thực tế và sinh automation scripts hoàn chỉnh — phù hợp khi **chưa có sẵn file manual test case**.
+
+---
+
+## Sự Khác Biệt Với `/generate_automation_from_testcases`
+
+| Tiêu chí | `/generate_automation_from_testcases` | `/generate_automation_from_ui_flow` (workflow này) |
+|---|---|---|
+| **Đầu vào** | File Test Case 9 cột (`docs/testcases/*-testcases.md`) | URL + mô tả UI steps bằng lời / screenshots |
+| **Cách tiếp cận** | Lọc `Auto: Yes` ➔ xác minh DOM ➔ sinh code | **Chạy trực tiếp flow trên browser** ➔ thu thập locator ➔ sinh code |
+| **Khi nào dùng** | Đã có tài liệu Spec & Test Case chuẩn | Chưa có file Test Case, muốn automate nhanh 1 luồng UI cụ thể |
+
+---
 
 ## Nguyên Tắc Thực Thi
 
-- **Tất cả output bằng Tiếng Việt**
-- **TUYỆT ĐỐI KHÔNG ĐOÁN locator** — phải lấy từ DOM thực tế bằng MCP browser tools
-- **Phải chạy từng bước UI trên browser thực** trước khi sinh code
-- **Desktop viewport 1920x1080** cho tất cả UI debugging
-- **Rule E3:** Khi test FAIL — tự đọc log — phân tích — sửa — chạy lại. KHÔNG hỏi user
+- **Ngôn ngữ:** Giao tiếp, tiêu đề test và `test.step()` bằng **Tiếng Việt** (giữ nguyên chuỗi UI Tiếng Nhật gốc); tầng kỹ thuật (`src/pages/`, `src/fixtures/`, `src/utils/`) và code comments bằng **100% Tiếng Anh**.
+- **Zero-Guessing Locator:** TUYỆT ĐỐI KHÔNG đoán selector — phải chạy từng bước thật trên browser MCP tại viewport Desktop **`1920x1080`**.
+- **An toàn Production:** KHÔNG xóa dữ liệu thật, KHÔNG thanh toán thật, KHÔNG submit dữ liệu rác lên Production; với Download Photo-AC chỉ tương tác tác phẩm của `ACworks` (`ID: 1651238`, `/profile/43626`); cấm đọc/sửa `.auth/*.json`.
+- **Rule E3 (Auto-Heal):** Khi test FAIL, tự đọc log ➔ sửa ➔ chạy lại (tối đa **3 vòng**). Chỉ hỏi user khi gặp business logic mâu thuẫn, Login/Basic Auth/CAPTCHA, hoặc hết 3 vòng vẫn fail.
 
-## Sự Khác Biệt với `generate_automation_from_testcases`
-
-| | `from_testcases` | `from_ui_flow` (workflow này) |
-|---|---|---|
-| **Input** | File manual test cases có sẵn | Mô tả UI steps bằng lời hoặc URL + hành động |
-| **Cách tiếp cận** | Đọc test case — inspect UI — sinh code | **Chạy thực trên browser** — thu thập locator — sinh code |
-| **Khi nào dùng** | Đã có test case document | Chưa có test case, chỉ biết "vào trang này, click cái kia" |
+---
 
 ## Input Cần Thu Thập
 
-Agent cần ít nhất **1 trong các input** sau từ user:
-
 | Input | Ví dụ | Độ ưu tiên |
 |---|---|---|
-| **URL + UI steps mô tả** | "Vào https://example.com, login, tạo user mới" | Phổ biến nhất |
-| **URL + screenshots** | User cung cấp ảnh chụp từng bước | Tùy chọn |
-| **Chỉ URL** | "Automate login flow của trang này" | Agent tự khám phá |
+| **URL + mô tả UI flow** | "Vào Photo-AC với Guest, tìm từ khóa `猫`, lọc ảnh dọc và xác minh kết quả" | Phổ biến nhất |
+| **Site & User Role** | `Photo-AC` (`photo-ac/`) hoặc `Illust-AC` (`illust-ac/`); `Guest` / `Free User` / `Premium` / `Creator` | Bắt buộc |
+| **Môi trường** | Staging hay Production | Khuyến khích |
+| **URL + screenshots** | Ảnh chụp các bước cần automate | Tùy chọn |
 
-Nếu user chưa cung cấp đủ — hỏi:
-- URL ứng dụng?
-- Mô tả flow cần automate (từng bước)?
-- Credentials nếu cần đăng nhập?
+Nếu user chưa cung cấp đủ URL, Role hoặc mô tả flow, hỏi rõ trước khi bắt đầu.
 
-## Các Bước Thực Hiện
+---
 
-### Bước 1: Tiếp Nhận và Chuẩn Bị
+## Các Bước Thực Hiện (5 Bước)
 
-1. **Parse UI steps** từ user input — chuyển mô tả bằng lời thành danh sách steps có cấu trúc:
+### Bước 1: Tiếp Nhận, Kiểm Tra Ngữ Cảnh & Chuẩn Bị
+
+1. **Chuẩn hóa danh sách UI steps** từ mô tả của user (kèm rõ Expected Result tại các điểm kiểm chứng).
+2. **Xác định Site & Kiểm tra Feature Catalog / Mã nguồn hiện có:**
+   - `Photo-AC` ➔ `photo-ac/`; `Illust-AC` ➔ `illust-ac/`.
+   - Đọc `.agent/rules/features/<feature>.md` (nếu có) để tránh giả định sai đặc thù 2 site.
+   - Quét `src/pages/`, `src/fixtures/base.fixture.ts`, `src/utils/` để **tái sử dụng** Page Object, fixture và utility đã có; kiểm soát Blast Radius (Tier 1/2/3).
+3. **Tạo artifact `task.md`** theo dõi tiến độ 5 bước.
+
+---
+
+### Bước 2: Chạy UI Flow Trực Tiếp & Thu Thập Locators (Live Recon)
+
+1. **Mở browser bằng Playwright MCP (Desktop chuẩn):**
+   ```text
+   browser_navigate(url) → browser_resize(1920, 1080) → browser_wait_for(...) → browser_snapshot()
    ```
-   Step 1: Navigate to https://example.com/login
-   Step 2: Enter username "admin@test.com"
-   Step 3: Enter password "***"
-   Step 4: Click Login button
-   Step 5: Verify dashboard is displayed
-   ```
+2. **Thực thi tuần tự từng step:**
+   - Chụp `browser_snapshot` ➔ chọn locator tối ưu ➔ thực thi thao tác (`browser_click`, `browser_type`, `browser_select_option`...) ➔ chụp `browser_snapshot` xác nhận kết quả ➔ ghi vào bảng **Locator Collection**.
+3. **Thứ tự ưu tiên Locator:**
+   `getByRole` > `getByLabel` > `getByPlaceholder` > `getByText` > `getByTestId` > `css`
+   *(Nghiêm cấm dynamic CSS hash, `nth-child`, auto-ID, positional XPath).*
+4. **Xử lý tình huống phát sinh:**
 
-2. **Tạo artifact `task.md`** để theo dõi tiến độ:
-   ```markdown
-   # UI Flow Automation Progress
-   - [ ] Buoc 1: Chuan bi — parse UI steps
-   - [ ] Buoc 2: Chay UI flow tren browser — thu thap locators
-   - [ ] Buoc 3: Sinh Page Objects + Test scripts
-   - [ ] Buoc 4: Chay test + Tu sua loi
-   ```
+| Tình huống | Cách xử lý |
+|---|---|
+| Login / HTTP Basic Auth / CAPTCHA | Dừng lại, thông báo user thao tác thủ công trên trình duyệt |
+| Banner cookie / Google Vignette Ads | Đóng quảng cáo; phân biệt rõ quảng cáo vs modal nghiệp vụ (Limit/Upgrade) |
+| SPA / tải bất đồng bộ | `browser_wait_for` text/element render xong trước khi snapshot |
+| Element ngoài màn hình | Scroll tới element rồi snapshot lại |
+| Action có thể tạo/xóa dữ liệu thật trên Production | Dừng thao tác ghi dữ liệu, chỉ khảo sát tối đa tới bước trước khi submit |
 
-### Bước 2: Chạy UI Flow trên Browser và Thu Thập Locators (Live Recon)
+5. **Ghi nhận bảng Locator Collection:**
 
-> Đây là bước **quan trọng nhất** — phân biệt workflow này với các workflow khác.
+| Step | Page (Route) | Action | Element | Primary Locator | Verified |
+|---|---|---|---|---|---|
+| 1 | `HomePage` (`/`) | Fill + Click | Search box | `getByRole('textbox', ...)` | Đúng |
 
-1. **Mở browser bằng MCP** và navigate đến URL:
-   ```
-   browser_navigate → URL
-   browser_resize → 1920 x 1080
-   browser_wait_for → page load hoan tat
-   browser_snapshot → thu thap DOM ban dau
-   ```
+---
 
-2. **Thực thi từng step** theo danh sách, với mỗi step:
-   ```
-   a. browser_snapshot → doc DOM, xac dinh element can tuong tac
-   b. Xac dinh locator tot nhat (theo thu tu uu tien)
-   c. Thuc thi action (click / type / select / hover)
-   d. browser_snapshot → xac nhan ket qua action
-   e. Ghi nhan vao bang locator collection
-   ```
+### Bước 3: Sinh Page Objects & Test Scripts Chuẩn Dự Án
 
-3. **Bảng Locator Collection** (ghi nhận sau mỗi step):
+1. **Tầng Page Object (`src/pages/...`):**
+   - Tuân thủ **1 URL Route = 1 Page Object Class**, đặt tên Entity-Based, phân tầng đúng `src/pages/common/`, `src/pages/downloader/`, `src/pages/creator/`.
+   - **100% Tiếng Anh**, kế thừa `BasePage`, thao tác qua `clickElement`/`fillInput`/`getText`...
+   - **KHÔNG đặt `expect()` nghiệp vụ** và **TUYỆT ĐỐI CẤM đặt `test.step()` trong Page Object**.
+   - Nếu tạo Page Object mới, đăng ký vào `src/fixtures/base.fixture.ts` theo nguyên tắc tương thích ngược (OCP).
 
-   | Step | Action | Element | Primary Locator | Fallback Locator | Verified |
-   |---|---|---|---|---|---|
-   | 1 | Navigate | — | — | — | Dung |
-   | 2 | Type | Username input | `getByLabel('Email')` | `#email` | Dung |
-   | 3 | Type | Password input | `getByLabel('Password')` | `#password` | Dung |
-   | 4 | Click | Login button | `getByRole('button', {name: 'Login'})` | `button[type=submit]` | Dung |
-   | 5 | Assert | Dashboard title | `getByRole('heading', {name: 'Dashboard'})` | `.dashboard-title` | Dung |
+```typescript
+// src/pages/common/login.page.ts
+import { Locator, Page } from '@playwright/test';
+import { BasePage } from './base.page';
 
-4. **Thứ Tự Ưu Tiên Locator Playwright:**
-   `getByRole()` — `getByLabel()` — `getByPlaceholder()` — `getByText()` — `getByTestId()` — CSS — XPath
+export class LoginPage extends BasePage {
+  private readonly emailInput: Locator;
+  private readonly passwordInput: Locator;
+  private readonly loginButton: Locator;
 
-5. **Xử lý tình huống khi chạy UI:**
+  constructor(page: Page) {
+    super(page);
+    this.emailInput = page.getByLabel('メールアドレス');
+    this.passwordInput = page.getByLabel('パスワード');
+    this.loginButton = page.getByRole('button', { name: 'ログイン' });
+  }
 
-   | Tình huống | Cách xử lý |
-   |---|---|
-   | Element không tìm thấy | `browser_snapshot` lại — kiểm tra DOM — thử locator khác |
-   | Page chưa load xong | `browser_wait_for` text/element — retry |
-   | Modal/popup xuất hiện | Xử lý popup trước — tiếp tục flow |
-   | Redirect/navigation | `browser_snapshot` lại ở page mới |
-   | Cần scroll | `browser_evaluate` — scrollIntoView |
-   | Cần đăng nhập | Hỏi user credentials hoặc dùng fixture sẵn có |
-   | CAPTCHA / 2FA | Thông báo user — không thể automate |
+  async login(email: string, password: string): Promise<void> {
+    await this.fillInput(this.emailInput, email);
+    await this.fillInput(this.passwordInput, password);
+    await this.clickElement(this.loginButton);
+  }
+}
+```
 
-6. **Screenshot evidence** — chụp lại ở các milestone quan trọng:
-   - Sau khi login thành công
-   - Sau khi hoàn thành flow chính
-   - Khi gặp lỗi/unexpected state
+2. **Tầng Test Spec — Phân vùng thư mục BẮT BUỘC theo Role:**
+   - Guest: `src/tests/downloader/guest/<feature>.spec.ts` (`storageState: { cookies: [], origins: [] }` + `enableAdBlocker(page)`)
+   - Free User: `src/tests/downloader/free-user/<feature>.spec.ts` (`enableAdBlocker(page)`)
+   - Premium User: `src/tests/downloader/premium/<feature>.spec.ts`
+   - Creator: `src/tests/creator/<feature>.spec.ts`
+   - Auth chung: `src/tests/auth/<feature>.spec.ts`
+   - **CẤM** đặt file trực tiếp ở gốc `src/tests/downloader/`, **CẤM** lặp tên role trong tên file, **CẤM** tạo `src/tests/e2e/`.
 
-### Bước 3: Sinh Automation Scripts (Code Generation)
+3. **Chuẩn code Test Spec:**
+   - Import `{ test, expect }` từ `base.fixture.ts` (CẤM import từ `@playwright/test`).
+   - Tiêu đề chuẩn `TC-[MODULE]-[ROLE]-[001]: Mô tả ngắn gọn` (sạch `@tag`, cấm `allure.tag('ui')`).
+   - Bọc các bước và assertion trong `test.step('Mô tả Tiếng Việt')`; gom `homePage.search()` và `searchResultPage.waitForResultDisplay()` vào chung 1 `test.step`.
+   - Áp dụng đầy đủ **Cross-Role Parity**, **Cross-Browser compatibility** (Web-First wait trước `.count()`, `setInputFiles` + `dispatchEvent('change')`, submit IME an toàn), **True E2E UI** (không dùng URL query bypass), `captureEvidenceWithUrl` kebab-case, và dữ liệu từ `src/utils/test-data.ts`.
 
-1. **Sinh Page Object classes** từ locator collection:
+---
 
-   ```typescript
-   // src/pages/login.page.ts
-   import { Page, Locator } from '@playwright/test';
+### Bước 4: Kiểm Định Type Check, Chạy Đa Trình Duyệt & Tự Sửa Lỗi (Rule E3)
 
-   export class LoginPage {
-     readonly page: Page;
-     readonly emailInput: Locator;
-     readonly passwordInput: Locator;
-     readonly loginButton: Locator;
-
-     constructor(page: Page) {
-       this.page = page;
-       this.emailInput = page.getByLabel('Email');
-       this.passwordInput = page.getByLabel('Password');
-       this.loginButton = page.getByRole('button', { name: 'Login' });
-     }
-
-     async login(email: string, password: string) {
-       await this.emailInput.fill(email);
-       await this.passwordInput.fill(password);
-       await this.loginButton.click();
-     }
-   }
-   ```
-
-2. **Sinh Test class & Chọn đúng thư mục theo Role:**
-   - **Xác định đúng thư mục lưu trữ bắt buộc:**
-     - Guest (No login): `src/tests/downloader/guest/<feature>.spec.ts`
-     - Free User: `src/tests/downloader/free-user/<feature>.spec.ts`
-     - Premium User: `src/tests/downloader/premium/<feature>.spec.ts`
-     - Creator: `src/tests/creator/<feature>.spec.ts`
-     - Auth chung (Login/Logout): `src/tests/auth/login.spec.ts`
-     - ⛔ **CẤM** tạo file spec trực tiếp ở gốc `src/tests/downloader/`.
-   - Import Page Objects
-   - Structure: **Arrange — Act — Assert**
-   - Assertions rõ ràng với message mô tả
-   - Test data unique + traceable (dùng timestamp/random)
-   - Import `test` từ `src/fixtures/base.fixture.ts` (dùng `../../../fixtures/base.fixture` hoặc alias `@fixtures/base.fixture`)
-
-3. **Nguyên tắc sinh code:**
-   - Locator PHẢI lấy từ Bước 2 (đã xác minh trên DOM) — KHÔNG ĐOÁN
-   - Không hardcode test data (credentials đọc từ env/config)
-   - Không dùng `waitForTimeout()` — chỉ smart waits
-   - Method names mô tả hành vi user, không mô tả thao tác DOM
-   - Tên file ngắn gọn theo tính năng (vd: `search.spec.ts`), không lặp lại tên role trong file name
-   - Mỗi page — 1 file, mỗi test — 1 file
-
-### Bước 4: Chạy Test và Tự Sửa Lỗi (Execution and Auto-Heal)
-
-1. **Chạy test** bằng `run_command`:
+1. **Type Check bắt buộc (tại thư mục site):**
    ```bash
-   npx playwright test <test_file> --headed
+   npx tsc --noEmit
    ```
-
-2. **Theo dõi kết quả:**
-   - Nếu **PASS** — chuyển sang xác minh stability
-   - Nếu **FAIL** — vào vòng tự sửa lỗi:
-
-   ```
-   LAP LAI khi test FAIL (toi da 3 vong):
-     1. Doc error log → xac dinh step fail
-     2. Phan loai loi:
-        - Locator sai → Mo browser MCP, inspect lai DOM, thay locator
-        - Timing issue → Them smart wait hoac dieu chinh assertion timeout
-        - Page state sai → Kiem tra flow, them wait cho navigation
-        - Test data conflict → Sinh data moi (unique)
-     3. Sua code bang replace_file_content / multi_replace_file_content
-     4. Chay lai test
-   ```
-
-3. **Xác minh stability** — chạy test **2 lần liên tiếp** PASS:
+2. **Chạy test thực tế (headed mode khi debug) trên các browser project của Role** (`chromium-*`, `firefox-*`, và `webkit-guest` nếu là Guest):
    ```bash
-   npx playwright test <test_file> --repeat-each=2
+   npx playwright test <test_file> --project=<project_name> --headed
    ```
+3. **Vòng tự sửa lỗi (Rule E3 — tối đa 3 vòng):**
+   - Đọc error log ➔ phân loại lỗi (Locator ➔ MCP snapshot sửa; Timing/Cross-Browser ➔ thêm Web-First wait; State/Data ➔ điều chỉnh flow/data) ➔ sửa code ➔ chạy lại.
+4. **Xác minh stability & regression:**
+   - Chạy pass ổn định (`--repeat-each=2 --retries=0`) trên các browser project mục tiêu.
+   - Nếu có sửa file **Tier 1 / Tier 2**, chạy regression các `.spec.ts` liên quan.
 
-4. **Rule E3:** KHÔNG hỏi user trong quá trình fix lỗi. Chỉ hỏi khi:
-   - URL bị chặn / cần captcha
-   - Business logic mâu thuẫn
-   - Đã hết 3 vòng tự sửa mà vẫn fail
+---
 
-### Bước 5: Cleanup và Bàn Giao
+### Bước 5: Quality Gate (17 Tiêu Chí), Cleanup & Bàn Giao
 
-1. **Code cleanup & Quality Gate** (bắt buộc theo [code_review_rules.md](file:///d:/Js/photo-ac-test/.agent/rules/code_review_rules.md)):
-   - **Import Check:** Đảm bảo test spec import `{ test, expect }` từ `base.fixture.ts`, không import từ `@playwright/test`.
-   - **POM Check:** Tách bạch rõ ràng: không assert trong Page classes, locators đặt `private readonly` bằng semantic locator.
-   - **Anti-patterns scan:** Xóa sạch `test.only`, `page.waitForTimeout()`, `console.log()`, code comment thừa.
-   - **Zero Regression:** Nếu sửa file dùng chung, bắt buộc đảm bảo backward compatibility và verify các test liên quan.
-   - **Reporting:** Bọc các thao tác trong `test.step()` rõ ràng cho Allure.
+1. **Kiểm định 17 tiêu chí** theo `.agent/skills/code-review-guardian/SKILL.md` & `.agent/rules/playwright_coding_standards.md`:
+   - Sạch `test.only`, `page.waitForTimeout()`, `console.log()`, comment thừa, dead parameter `testInfo`, URL bypass.
+   - Đúng Import, đúng POM, đúng phân vùng Role và tương thích đa trình duyệt.
+2. **Dọn dẹp file tạm (Cleanup):** Xóa toàn bộ file tạm/screenshot nháp phát sinh (bao gồm `.playwright-mcp/` nếu có).
+3. **Cập nhật artifact `task.md` và báo cáo cho user:**
+   - Danh sách Page Objects & Test Specs đã tạo/sửa.
+   - Kết quả `npx tsc --noEmit` và kết quả chạy test theo từng browser project.
+   - Bảng Locator Collection đã xác minh & `🧹 Cleanup Summary`.
 
-2. **Cập nhật artifact `task.md`** với kết quả:
-   ```markdown
-   ## Ket qua
-   - Pages created: LoginPage, DashboardPage
-   - Tests created: login.spec.ts
-   - Test status: 2/2 PASS (stable)
-   - Locators collected: 8 elements, all verified
-   ```
+---
 
-3. **Báo cáo** cho user:
-   - Danh sách files đã tạo
-   - Số test PASS/FAIL
-   - Bảng locator collection (để user tham khảo)
-   - Known limitations (nếu có)
+## Mối Quan Hệ Với Workflows Khác
 
-## Output
-
-- **Artifact `task.md`** — checklist tiến độ + kết quả
-- **Page Object classes** — 1 file per page/screen, locators xác minh từ DOM
-- **Test classes** — script automation hoàn chỉnh, đã test PASS
-- **Bảng Locator Collection** — tất cả elements đã thu thập + primary/fallback locators
-- **Evidence screenshots** — chụp tại các milestone quan trọng
+| Tình huống | Workflow tương ứng |
+|---|---|
+| Muốn xuất tài liệu Functional Spec trước khi viết test | `/generate_spec_from_url` |
+| Đã có sẵn bộ Test Case chuẩn 9 cột | `/generate_automation_from_testcases` |
+| Cần review codebase sâu theo 17 tiêu chí trước khi merge | `/review_codebase` |

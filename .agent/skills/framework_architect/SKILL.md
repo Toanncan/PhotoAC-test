@@ -57,10 +57,12 @@ Từ khóa kích hoạt: "create framework", "design framework", "scaffold proje
 │
 ├── src/
 │   │
-│   ├── pages/                      # Page Object Classes — moi trang 1 file
-│   │   ├── base.page.ts            # Base page: cac method chung (navigate, click, fill, getText, waitFor)
-│   │   ├── login.page.ts           # Page object cho trang dang nhap
-│   │   └── dashboard.page.ts       # Page object cho trang dashboard (vi du)
+│   ├── pages/                      # Page Object Classes — moi trang 1 file, phan tang theo domain
+│   │   ├── common/                 # Cac trang dung chung giua cac role
+│   │   │   ├── base.page.ts        # Base page: cac method chung (navigate, click, fill, getText, waitFor)
+│   │   │   └── login.page.ts       # Page object cho trang dang nhap
+│   │   ├── downloader/             # Page objects dac thu cua Downloader
+│   │   └── creator/                # Page objects dac thu cua Creator
 │   │
 │   ├── fixtures/                   # Custom fixtures — mo rong Playwright test
 │   │   ├── base.fixture.ts         # Mo rong 'test' voi tat ca fixtures can thiet (import va re-export)
@@ -109,7 +111,7 @@ File cau hinh chinh cua toan bo du an. Chua:
 - `use` — Cau hinh chung: viewport (1920x1080), screenshot on failure, video on failure
 - `projects` — Cau hinh chay tren nhieu browser (Chromium la mac dinh)
 
-### `src/pages/base.page.ts`
+### `src/pages/common/base.page.ts`
 Base Page chua cac method tai su dung:
 - `navigate(path)` — Di chuyen den URL
 - `clickElement(locator)` — Click voi smart wait
@@ -118,7 +120,7 @@ Base Page chua cac method tai su dung:
 - `isVisible(locator)` — Kiem tra element co hien thi
 - `waitForElement(locator)` — Cho element xuat hien
 
-### `src/pages/*.page.ts`
+### `src/pages/**/*.page.ts`
 Moi Page Object:
 - **Ranh giới 1 Route = 1 Page Class**: Mỗi màn hình có URL/Route độc lập BẮT BUỘC có file Page Object riêng (vd: `/main/trends` -> `TrendsPage`, `/user/bookmarks` -> `BookmarksPage`, `/photo/:id` -> `PhotoDetailPage`). TUYỆT ĐỐI CẤM gom gộp locator của trang này vào trang khác.
 - **Đặt tên theo Thực thể Trang (Entity-Based)**: Tên file và class phải phản ánh đúng bản chất toàn diện của màn hình UI (vd: `PhotoDetailPage` thay vì `DownloadImagePage`).
@@ -279,7 +281,6 @@ Du lieu test ngoai:
 ## Tham Chieu Rules
 
 Agent PHAI tuan thu:
-- `.agent/rules/automation_rules.md` — Quy tac automation chung
-- `.agent/rules/code_review_rules.md` — Quy chuan code review, chong hoi quy va bao ve file dung chung
-- `.agent/rules/locator_strategy.md` — Chien luoc chon locator
-- `.agent/rules/playwright_rules.md` — Quy tac Playwright cu the
+- `.agent/rules/automation_rules.md` — Quy chuẩn cốt lõi (Core Invariants) toàn dự án
+- `.agent/rules/playwright_coding_standards.md` — Quy chuẩn lập trình Playwright, Locator, Cross-Browser & Cross-Role Parity (tự động nạp với `**/*.ts`)
+- `.agent/skills/code-review-guardian/SKILL.md` — Quy chuẩn Code Review, Blast Radius & Sign-off Checklist 17 tiêu chí

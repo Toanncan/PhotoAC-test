@@ -33,7 +33,7 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9
   - **Nếu CHƯA có file feature trong `.agent/rules/features/`:** Lấy file Spec (`docs/specs/*.md`) và DOM thực tế trên trình duyệt làm chuẩn duy nhất; sau khi hoàn tất có thể đề xuất tạo catalog mới từ `.agent/rules/features/_TEMPLATE.md`.
 - **Quét mã nguồn hiện có để tái sử dụng & bảo toàn tương thích:**
   - Kiểm tra các `Page Object` đã tồn tại trong `src/pages/`, các fixtures trong `src/fixtures/base.fixture.ts`, và các utilities trong `src/utils/` (`helpers.ts`, `test-data.ts`, `pdf.utils.ts`, `mail-tm.helper.ts`, `email-verification.helper.ts`).
-  - Tuân thủ **Blast Radius (`code_review_rules.md`)**:
+  - Tuân thủ **Blast Radius (`.agent/skills/code-review-guardian/SKILL.md` & `.agent/rules/playwright_coding_standards.md`)**:
     - Hạn chế tối đa sửa file **Tier 1** (`base.fixture.ts`, `base.page.ts`, `playwright.config.ts`). Chỉ bổ sung fixture Page mới nếu tạo Page Object mới.
     - Với file **Tier 2** (Page/Helper dùng chung), tìm toàn bộ callers trước khi sửa; chỉ mở rộng bằng method mới hoặc optional parameter (Open-Closed Principle), tuyệt đối không phá vỡ signature cũ.
 - **Đối chiếu file `.spec.ts` đích (nếu đã tồn tại):**
@@ -64,7 +64,7 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9
 - **Cấu trúc `test.step` & Ngôn ngữ:**
   - Tiêu đề test và mô tả `test.step('...')` viết bằng **Tiếng Việt**, giữ nguyên UI text tiếng Nhật gốc trong dấu ngoặc/quote.
   - Nếu có luồng tìm kiếm, gom `homePage.search()` và `searchResultPage.waitForResultDisplay()` vào **chung 1 `test.step`**.
-  - Tuân thủ **Cross-Role Parity (`automation_rules.md §6`)** khi viết cho nhiều Role của cùng tính năng (đồng bộ tên biến, keyword, `test.step`, `expect`, tên evidence kebab-case, và `test.setTimeout`).
+  - Tuân thủ **Cross-Role Parity (`.agent/rules/playwright_coding_standards.md §1`)** khi viết cho nhiều Role của cùng tính năng (đồng bộ tên biến, keyword, `test.step`, `expect`, tên evidence kebab-case, và `test.setTimeout`).
 - **Session, Ad-Blocker & Parallel Isolation:**
   - Guest: `test.use({ storageState: { cookies: [], origins: [] } });` + `await enableAdBlocker(page);` trong `beforeEach`.
   - Free User: `await enableAdBlocker(page);` trong `beforeEach`.

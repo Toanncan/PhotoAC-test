@@ -66,3 +66,22 @@ Hệ thống quản lý phạm vi kiểm thử thông qua cấu trúc phân tầ
   - Thay đổi biến `PORT` trong `dashboard/server.js` (hoặc đặt biến môi trường `PORT=4001`).
 - **Lỗi tiến trình browser không tắt khi dừng giữa chừng:**
   - Hàm `stopRun()` trong `dashboard/server.js` sử dụng `taskkill /pid <pid> /T /F` trên Windows và `pkill` trên macOS để dọn dẹp triệt để.
+
+---
+
+## Quy Tắc Thiết Kế & Quản Lý Bắt Buộc (Local Test Portal Rules)
+
+1. **Zero Breaking Changes:**
+   - Portal chỉ là tầng điều khiển (orchestration layer) bên ngoài; TUYỆT ĐỐI KHÔNG sửa đổi hành vi, cấu trúc hoặc logic của `src/pages/**`, `src/fixtures/**`, `src/tests/**`, `src/utils/test-data.ts`, hay `playwright.config.ts`.
+   - Mọi lệnh CLI gốc (`npm test`, `npm run test:chromium`, `npx playwright test`) phải hoạt động 100% độc lập với Dashboard.
+2. **Tương Thích Đa Nền Tảng (Windows & macOS):**
+   - Luôn dùng `path.join()`, `path.resolve()` hoặc POSIX `/`; không hardcode dấu `\` của Windows.
+   - Lệnh mở trình duyệt theo OS: Windows (`start`), macOS (`open`), Linux (`xdg-open`).
+   - Duy trì đầy đủ cặp launcher scripts cho cả Windows (`.bat`) và macOS (`.command`).
+3. **Tự Động Hóa Allure & Java Fallback:**
+   - Tích hợp `allure-commandline` trong `devDependencies`; thứ tự tìm Allure binary trong server: (1) `node_modules/.bin/allure` ➔ (2) `npx allure-commandline` ➔ (3) `allure` toàn cục.
+   - Kiểm tra `java -version`, cảnh báo rõ trên UI nếu thiếu Java và luôn cung cấp fallback xem Playwright HTML Report (`/playwright-report`).
+4. **An Toàn Tiến Trình (Zombie Prevention):**
+   - Quản lý `ChildProcess` theo PID; khi bấm Stop phải kill toàn bộ cây tiến trình (gồm Playwright runner và browser con): `taskkill /pid <PID> /T /F` (Windows) và `kill -TERM -<PID>` / `pkill` (macOS/Linux).
+5. **Truyền Sự Kiện Realtime Nhẹ & Ổn Định:**
+   - Dùng Custom Reporter (`dashboard/reporter.js`) ghi chuỗi chuẩn hóa `__TEST_EVENT__{...}` ra stdout; Server parse stdout và phát qua **SSE** (không mở kết nối mạng phức tạp giữa Reporter và Server để tránh lỗi firewall/port collision).
