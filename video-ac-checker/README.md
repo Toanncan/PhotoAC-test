@@ -9,8 +9,10 @@ Hệ thống cung cấp đúng **2 Option**:
 
 | Option | Môi trường | Base URL | Tài khoản Downloader | Tài khoản Creator |
 |:---:|:---|:---|:---|:---|
-| **`[1]`** | **Production** | `https://video-ac.com` (cố định) | `phihoang12b2@gmail.com` | `khanhnguyen3984610275+999@gmail.com` |
-| **`[2]`** | **Site Test** | **Người dùng tự do nhập URL test**<br>*(Ví dụ: `https://test-lien.video-ac.com`, `https://test-xxx.video-ac.com`, hoặc `https://test.video-ac.com`)* | `phihoang12b2@gmail.com` | `a.cwork.s.toannguyen.1@gmail.com` |
+| **`[1]`** | **Production** | `https://video-ac.com` (cố định) | Cấu hình tài khoản Downloader Prod *(xem cấu hình nội bộ)* | Cấu hình tài khoản Creator Prod *(xem cấu hình nội bộ)* |
+| **`[2]`** | **Site Test** | **Người dùng tự do nhập URL test**<br>*(Ví dụ: `https://test-xxx.video-ac.com` hoặc `https://test.video-ac.com`)* | Cấu hình tài khoản Downloader Test *(xem cấu hình nội bộ)* | Cấu hình tài khoản Creator Test *(xem cấu hình nội bộ)* |
+
+*(Lưu ý: Không ghi trực tiếp thông tin đăng nhập/mật khẩu thật trong tài liệu.)*
 
 ---
 
@@ -30,7 +32,10 @@ Khi bạn chọn **1** hoặc **2**:
 ## 🛠 Hướng Dẫn Cài Đặt Cho Thành Viên Mới (Lần đầu tiên)
 
 1. **Yêu cầu máy tính:** Cài đặt sẵn [Node.js](https://nodejs.org/) (khuyên dùng bản LTS).
-2. **Cài đặt môi trường:** Click đúp vào file **`setup.bat`** (Windows) hoặc chạy `./setup.sh` (Mac/Linux).
+2. **Cài đặt môi trường:**
+   - **Windows:** Click đúp vào file **`setup.bat`**.
+   - **macOS:** Click đúp vào file **`setup.command`** hoặc chạy `./setup.sh` trong terminal.
+   - **Linux:** Chạy `./setup.sh`.
    - Tool sẽ tự động tải thư viện Playwright và trình duyệt Chromium cần thiết (~1-2 phút).
    - Chỉ cần chạy bước này **1 lần duy nhất**.
 
@@ -38,8 +43,8 @@ Khi bạn chọn **1** hoặc **2**:
 
 ## 💻 Cách Chạy Hàng Ngày
 
-### Cách 1: Click đúp vào file `run.bat` (Windows - Nhanh nhất)
-1. Click đúp vào file **`run.bat`**.
+### Cách 1: 1-Click Launchers (Nhanh nhất)
+1. **Windows:** Click đúp vào file **`run.bat`**. **macOS:** Click đúp vào file **`run.command`** (hoặc chạy `./run.sh`).
 2. Màn hình console hiện ra 2 lựa chọn:
    ```text
    [1] Production (https://video-ac.com)

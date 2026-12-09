@@ -1,9 +1,6 @@
----
-trigger: model_decision
-description: Hướng dẫn sử dụng các tiện ích dùng chung (Utilities Matrix) trong dự án Photo-AC và Illust-AC (Email verification, PDF testing, Fake Mail.tm, Test Data Generator, Helpers).
----
-
 # Quản Trị Tiện Ích Dùng Chung (Utilities Matrix)
+
+> **On-Demand Utilities Guide:** Đọc tài liệu này khi viết hoặc review mã nguồn `.ts` trong dự án **Photo-AC & Illust-AC** (không gắn frontmatter `trigger:` — tốn **0 tokens** khi không dùng).
 
 Tài liệu hướng dẫn sử dụng các tiện ích dùng chung cho dự án **Photo-AC & Illust-AC** Monorepo.  
 **BẮT BUỘC tái sử dụng các utility có sẵn, TUYỆT ĐỐI KHÔNG tự viết lại logic.**
@@ -14,16 +11,18 @@ Tài liệu hướng dẫn sử dụng các tiện ích dùng chung cho dự án
 
 | Utility | File nguồn | Nghiệp vụ áp dụng & Lưu ý quan trọng |
 |---|---|---|
-| **`EmailVerificationHelper`** | `src/utils/email-verification.helper.ts` | Verify email Gmail (thanh toán, OTP, đăng ký). Gọi Gmail API trực tiếp (cần `credentials.json` + `gmail-token.json`). Set `test.setTimeout(90_000)`. Dùng: `verifyAmountInEmail()`, `verifyTextInEmail()`, `verifyEmailExists()`. Skip nếu tài khoản Free. |
-| **`PdfUtils`** | `src/utils/pdf.utils.ts` | Verify PDF hóa đơn (`/user/receipts`). Dùng: `saveAndAttach(download, testInfo, prefix)`, `validatePdfStructure(filePath, minBytes)`, `getMetadata(filePath)` để kiểm tra text và số trang. |
-| **`test-data.ts`** | `src/utils/test-data.ts` | Sinh dữ liệu traceable: `generateEmail()`, `generateUsername()`, `generatePassword()`, `generatePhone()`, `generateDisplayName()`. |
+| **`MailTmHelper`** *(Chính)* | `photo-ac/src/utils/mail-tm.helper.ts` *(chưa có ở `illust-ac/`)* | **Công cụ email chính** quản lý fake email ngẫu nhiên qua REST API `mail.tm` để test luồng đăng ký tài khoản / nâng cấp Premium (vượt qua bộ lọc chặn `+` alias). Instance methods: `createAccount(options?)`, `getEmailAddress()`, `getPassword()`, `waitForEmail(options?)`, `extractActivationLink(message)`, `extractVerificationCode(content?)`, `deleteAccount()`, `dispose()`. |
+| **`PdfUtils`** | `src/utils/pdf.utils.ts` | Verify PDF hóa đơn (`/user/receipts`). Static methods: `saveAndAttach(download, testInfo, prefix)`, `validatePdfStructure(filePath, minBytes)` *(đồng bộ — `void`)*, `verifyContent(filePath, expectedStrings)`, `extractText(filePath)`, `getMetadata(filePath)`. |
+| **`test-data.ts`** | `src/utils/test-data.ts` | Sinh dữ liệu traceable: `generateEmail()`, `generateUsername()`, `generatePassword()`, `generatePhone()`, `generateDisplayName()`, hằng số `GROUP_SITES`. |
 | **`helpers.ts`** | `src/utils/helpers.ts` | Tiện ích chung: `retry(fn, maxRetries, delayMs)`, `formatDate(date)`, `normalizeWhitespace(str)`, `randomString(len)`, `enableAdBlocker(page)`, `captureEvidenceWithUrl(page, testInfo, name)`. |
-| **`MailTmHelper`** | `src/utils/mail-tm.helper.ts` | Quản lý fake email ngẫu nhiên qua REST API mail.tm để test luồng đăng ký tài khoản / Premium (vượt qua bộ lọc chặn '+' alias của Photo-AC). Dùng: `createAccount()`, `waitForEmail()`, `extractActivationLink()`, `deleteAccount()`. |
-| **`envConfig`** | `src/utils/env.config.ts` | Cấu hình môi trường (`baseUrl`, `timeout`, credentials). Đọc qua `envConfig`. |
+| **`envConfig`** | `src/utils/env.config.ts` | Cấu hình môi trường (`baseUrl`, `env`, `allureResultsDir`, credentials: `premiumUser`, `freeUser`, `creatorUser`, `adminUser`, `gmailUser`). Đọc qua `envConfig`. |
+| **`EmailVerificationHelper`** *(Phụ trợ)* | `src/utils/email-verification.helper.ts` *(dùng `gmail.utils.ts` nội bộ)* | **Chỉ dùng bổ trợ khi cần kiểm tra Gmail thật** (không phải luồng chính; luồng chính dùng `MailTmHelper`). Static methods: `verifyAmountInEmail(options)`, `verifyTextInEmail(options)`, `verifyEmailExists(options)`. Cần `credentials.json` + `gmail-token.json` và `test.setTimeout(90_000)`. |
 
 ---
 
 ## 2. Hướng Dẫn Chi Tiết Từng Utility
+
+> **Lưu ý đường dẫn import tương đối:** Các ví dụ bên dưới dùng `../../../utils/...` cho spec ở 3 cấp thư mục (`src/tests/downloader/<role>/*.spec.ts`). Với spec ở 2 cấp (`src/tests/creator/`, `src/tests/auth/`, `src/tests/mobile/`), đổi thành `../../utils/...`.
 
 ### 2.1 Sinh Dữ Liệu Traceable (`src/utils/test-data.ts`)
 Mọi dữ liệu định danh như Email, Username... **bắt buộc sinh động** với timestamp để dễ dàng trace log và tránh trùng lặp:
@@ -31,36 +30,42 @@ Mọi dữ liệu định danh như Email, Username... **bắt buộc sinh độ
 ```typescript
 import { generateEmail, generateUsername, generatePassword } from '../../../utils/test-data';
 
-const uniqueEmail = generateEmail('register');      // auto_register_1712049200_a1b2@test.com
-const uniqueUser = generateUsername('creator');     // auto_creator_1712049200
-const securePassword = generatePassword();          // Test@123456
+const uniqueEmail = generateEmail('register');      // auto_register_20260709213700_A3F2@test.com
+const uniqueUser = generateUsername('creator');     // auto_creator_20260709213700_A3F2
+const securePassword = generatePassword();          // 12 ký tự ngẫu nhiên (chữ hoa, chữ thường, số, ký tự đặc biệt)
 ```
 
 ---
 
-### 2.2 Đăng Ký Tài Khoản Ảo Với Mail.tm (`src/utils/mail-tm.helper.ts`)
-Dùng khi test luồng Đăng ký Free User hoặc nâng cấp Premium cần nhận email kích hoạt mà không làm rác hòm thư thật:
+### 2.2 Đăng Ký Tài Khoản Ảo Với Mail.tm (`photo-ac/src/utils/mail-tm.helper.ts` — Luồng Email Chính)
+Dùng cho luồng Đăng ký Free User, kích hoạt tài khoản hoặc nâng cấp Premium cần nhận email mà không làm rác hòm thư thật *(hiện có sẵn tại `photo-ac/src/utils/mail-tm.helper.ts`)*:
 
 ```typescript
 import { MailTmHelper } from '../../../utils/mail-tm.helper';
 
-// 1. Tạo tài khoản ảo ngẫu nhiên
-const mailHelper = await MailTmHelper.createAccount('ac_test_user');
+// 1. Khởi tạo instance và tạo tài khoản ảo ngẫu nhiên
+const mailHelper = new MailTmHelper();
 
 try {
-  const email = mailHelper.email;
-  const password = mailHelper.password;
-  
+  const account = await mailHelper.createAccount({ usernamePrefix: 'ac_test_user' });
+  const email = account.address; // hoặc mailHelper.getEmailAddress()
+  const password = account.password; // hoặc mailHelper.getPassword()
+
   // Thực hiện điền form đăng ký trên UI...
-  
-  // 2. Chờ email kích hoạt gửi về
-  const message = await mailHelper.waitForEmail(/登録|認証|Verification/, 60_000);
-  
-  // 3. Trích xuất activation link từ nội dung email
-  const activationLink = mailHelper.extractActivationLink(message.text || message.html);
-  await page.goto(activationLink);
+
+  // 2. Chờ email kích hoạt gửi về (filter theo subjectContains / fromContains)
+  const message = await mailHelper.waitForEmail({
+    subjectContains: '登録',
+    timeoutMs: 60_000,
+  });
+
+  // 3. Trích xuất activation link trực tiếp từ object message
+  const activationLink = mailHelper.extractActivationLink(message);
+  if (activationLink) {
+    await page.goto(activationLink);
+  }
 } finally {
-  // 4. Luôn dọn dẹp tài khoản sau khi test
+  // 4. Luôn dọn dẹp tài khoản và APIRequestContext sau khi test
   await mailHelper.deleteAccount().catch(() => {});
   await mailHelper.dispose().catch(() => {});
 }
@@ -97,8 +102,8 @@ await PdfUtils.verifyContent(savedPdfPath, [
 
 ---
 
-### 2.4 Xác Minh Email Gmail Qua API (`src/utils/email-verification.helper.ts`)
-Dùng cho các giao dịch thật (đăng ký gói cước Premium, thông báo gia hạn):
+### 2.4 Xác Minh Email Gmail Qua API (`src/utils/email-verification.helper.ts` — Phụ Trợ)
+*(Chỉ dùng cho các test case kiểm tra hòm thư Gmail thật đặc thù; các luồng đăng ký/email chính ưu tiên dùng `MailTmHelper` ở §2.2.)*
 
 ```typescript
 import { EmailVerificationHelper } from '../../../utils/email-verification.helper';
@@ -117,5 +122,5 @@ await EmailVerificationHelper.verifyAmountInEmail({
 
 ### 2.5 Tiện Ích Chung (`src/utils/helpers.ts`)
 - **Chặn quảng cáo (Google Vignette Ads)**: `await enableAdBlocker(page);` (khuyên dùng trong `beforeEach` cho Guest & Free User).
-- **Chụp ảnh bằng chứng kèm URL**: `await captureEvidenceWithUrl(page, test.info(), 'search-result');`
+- **Chụp ảnh bằng chứng kèm URL**: `await captureEvidenceWithUrl(page, testInfo, 'search-result');` *(hoặc dùng `test.info()` nếu không khai báo tham số `testInfo`, đảm bảo không để dead parameter và tên evidence luôn `kebab-case`)*.
 - **Thử lại khi network chập chờn**: `await retry(async () => { ... }, 3, 2000);`

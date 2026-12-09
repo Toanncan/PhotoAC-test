@@ -1,10 +1,6 @@
----
-trigger: model_decision
----
-
 # Feature Catalog: Creator Features — Photo-AC & Illust-AC
 
-> Load rule này khi làm việc với bất kỳ task nào liên quan đến:
+> **On-Demand Feature Catalog:** Đọc tài liệu này khi làm việc với bất kỳ task nào liên quan đến:
 > Creator Ranking, Upload tác phẩm, Quản lý portfolio, Creator Dashboard.
 
 ---
@@ -13,14 +9,13 @@ trigger: model_decision
 
 | Tính năng | Photo-AC | Illust-AC | Ghi chú |
 |---|:---:|:---:|---|
-| **Creator Ranking** | ✅ | ✅ | Page: `ranking.page.ts` / `ranking.spec.ts` |
-| **Upload tác phẩm** | ✅ | ✅ | Page: `upload.page.ts` / `upload.spec.ts` (Chỉ Creator role) |
-| **Tìm kiếm tác phẩm (Search)** | ✅ | ✅ | Page: `upload.page.ts` / `upload.spec.ts` (`/creator/list?pl_q=...`) |
-| **Chỉnh sửa tác phẩm (Edit)** | ✅ | ✅ | Page: `upload.page.ts` / `upload.spec.ts` (`/creator/dataedit/[id]`) |
-| **Xóa tác phẩm (Delete)** | ✅ | ✅ | Page: `upload.page.ts` / `upload.spec.ts` (`#confirm-dialog`) |
-| **Quản lý portfolio** | ✅ | ✅ | `/creator/list` hoặc tương đương |
+| **Creator Ranking** | ✅ | ✅ | Page: `ranking.page.ts` / Spec: `ranking.spec.ts` |
+| **Upload tác phẩm mới** | ✅ | ✅ | Page: `upload.page.ts` / Spec: `upload.spec.ts` (Illust-AC: `/creator/upload.php`) |
+| **Danh sách & Tìm kiếm tác phẩm** | ✅ | ✅ | Photo-AC: `photo-list.page.ts` (`/creator/list`); Illust-AC: `illust-list.page.ts` (`/creator/upload_lst.php`) |
+| **Chỉnh sửa tác phẩm (Edit)** | ✅ | ✅ | Điều hướng từ trang List: Photo-AC `/creator/dataedit/[id]`; Illust-AC `/creator/upload.php?mode=read&no=[id]` *(chỉ hiển thị nút `編集` khi trạng thái là `審査中`)* |
+| **Xóa tác phẩm (Delete)** | ✅ | ✅ | Thao tác từ trang List (`photo-list.page.ts` / `illust-list.page.ts`). Illust-AC: bài mới đăng xóa trực tiếp qua `?mode=del&no=[id]` (không có modal); bài quá thời hạn mở modal yêu cầu xóa `#delReqModal` |
 | **Creator Dashboard** | ✅ | ✅ | Thống kê lượt xem / tải |
-| **AI-generated label** | ✅ | ✅ | Đánh dấu ảnh do AI tạo khi upload |
+| **AI-generated label** | ✅ | ✅ | Đánh dấu tác phẩm do AI tạo khi upload |
 
 ---
 

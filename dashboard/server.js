@@ -14,8 +14,6 @@ const PORT = process.env.PORT || 4000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const ALLURE_REPORT_DIR = path.join(ROOT_DIR, 'allure-report');
 const PLAYWRIGHT_REPORT_DIR = path.join(ROOT_DIR, 'playwright-report');
-const ALLURE_RESULTS_DIR = path.join(ROOT_DIR, 'allure-results');
-const TEST_RESULTS_DIR = path.join(ROOT_DIR, 'test-results');
 
 // Registry of supported child projects under root workspace
 const PROJECTS = {

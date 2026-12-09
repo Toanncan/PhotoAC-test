@@ -1,10 +1,6 @@
----
-trigger: model_decision
----
-
 # Feature Catalog: Download, Receipts & Profile — Photo-AC & Illust-AC
 
-> Load rule này khi làm việc với bất kỳ task nào liên quan đến:
+> **On-Demand Feature Catalog:** Đọc tài liệu này khi làm việc với bất kỳ task nào liên quan đến:
 > - Tải ảnh (Download Page / Material Detail `/main/detail/:id`)
 > - Hóa đơn PDF (Receipts `/user/receipts`)
 > - Chỉnh sửa hồ sơ (Profile edit `/user/profile`)
@@ -22,7 +18,7 @@ trigger: model_decision
 | **Giỏ hàng bản quyền (Bulk Extra License)** | ✅ | ✅ | Nút Cart "ライセンスまとめて購入". Chỉ dành cho Premium User. |
 | **Lưu vào Data AC** | ✅ | ✅ | Button logo chữ "A" lưu ảnh vào Data AC. |
 | **Hóa đơn PDF (`/user/receipts`)** | ✅ | ✅ | Chỉ Premium User có hóa đơn. Verify qua `PdfUtils`. |
-| **Verify email hóa đơn (Gmail API)** | ✅ | ✅ | Dùng `EmailVerificationHelper` (Gmail API). |
+| **Verify email (Mail.tm / Gmail API)** | ✅ | ✅ | Luồng email chính dùng `MailTmHelper` (`photo-ac/`); `EmailVerificationHelper` (Gmail API) chỉ dùng phụ trợ. |
 | **Chỉnh sửa Profile (`/user/profile`)** | ✅ | ✅ | Đổi tên hiển thị, avatar. Cùng cơ chế cả 2 site. |
 | **Lịch sử tải về (`/user/downloads`)** | ✅ | ✅ | Hiển thị danh sách ảnh đã tải. |
 
@@ -51,8 +47,8 @@ trigger: model_decision
 
 ```typescript
 // Bắt buộc verify creator trước khi thực hiện hành động download:
-await expect(downloadImagePage.creatorName).toBeVisible();
-await expect(downloadImagePage.creatorLink).toHaveAttribute('href', /profile\/43626/);
+await expect(photoDetailPage.creatorName).toBeVisible();
+await expect(photoDetailPage.creatorLink).toHaveAttribute('href', /profile\/43626/);
 ```
 
 ---
@@ -88,41 +84,17 @@ await expect(downloadImagePage.creatorLink).toHaveAttribute('href', /profile\/43
 
 ## 6. Receipts — Quy Tắc Kiểm Thử PDF Hóa Đơn
 
-```typescript
-// BẮT BUỘC dùng PdfUtils từ src/utils/pdf.utils.ts:
-import { PdfUtils } from '../../utils/pdf.utils';
-
-const download = await page.waitForEvent('download');
-const filePath = await PdfUtils.saveAndAttach(download, testInfo, 'receipt');
-await PdfUtils.validatePdfStructure(filePath, 5000); // minBytes
-const metadata = await PdfUtils.getMetadata(filePath);
-```
-
-**Skip với Free User:**
-```typescript
-test('TC-RECEIPT-001: ...', async ({ page }) => {
-  test.skip(process.env.USER_ROLE === 'free', 'Free User không có receipt');
-  // ...
-});
-```
+- **Tiện ích bắt buộc:** Sử dụng `PdfUtils` (`saveAndAttach`, `validatePdfStructure` đồng bộ, `verifyContent`, `getMetadata`) — xem chi tiết API & code mẫu tại `.agent/rules/utilities_guide.md §2.3`.
+- **Phân vùng chuẩn theo Role (KHÔNG dùng `process.env.USER_ROLE` để skip):**
+  - Receipts là tính năng độc quyền Premium User ➔ đặt spec tại `src/tests/downloader/premium/receipts.spec.ts` và chạy qua project `chromium-premium` / `firefox-premium`.
+  - Format tiêu đề chuẩn: `TC-RECEIPT-PREMIUM-001: Tải và xác minh nội dung PDF hóa đơn thanh toán`.
 
 ---
 
 ## 7. Email Verification — Quy Tắc Kiểm Thử Email
 
-```typescript
-// BẮT BUỘC set timeout tối thiểu 90s cho Gmail API:
-test.setTimeout(90_000);
-
-import { EmailVerificationHelper } from '../../utils/email-verification.helper';
-const emailHelper = new EmailVerificationHelper();
-
-// Verify số tiền trong email hóa đơn:
-await emailHelper.verifyAmountInEmail(recipientEmail, expectedAmount);
-
-// Verify text tùy chỉnh:
-await emailHelper.verifyTextInEmail(recipientEmail, 'ご購入ありがとう');
-```
+- **Luồng email chính:** Dùng **`MailTmHelper`** (REST API `mail.tm`, bọc `try ... finally` gọi `deleteAccount()` + `dispose()`) — xem code mẫu tại `.agent/rules/utilities_guide.md §2.2`.
+- **Luồng phụ trợ (Gmail thật):** Dùng **`EmailVerificationHelper`** (`verifyAmountInEmail` / `verifyTextInEmail`, bắt buộc `test.setTimeout(90_000)`) — xem code mẫu tại `.agent/rules/utilities_guide.md §2.4`.
 
 ---
 
@@ -155,7 +127,7 @@ BƯỚC 4: SESSION ISOLATION & LƯU ĐÚNG THƯ MỤC THEO ROLE MATRIX
 | Anti-Pattern | Lý do cấm | Giải pháp chuẩn |
 |---|---|---|
 | **Tải ảnh của creator khác** | Làm sai lệch ranking/thu nhập của creator thật trên hệ thống production/staging | **Bắt buộc** chỉ dùng ảnh của creator `ACworks` (`ID: 1651238`, Profile: `/profile/43626`) |
-| **Chạy test "Check limit download" (TC 17) trên tài khoản chung** | Đốt hết 10 lượt tải/ngày của tài khoản Free User dùng chung, làm gãy các spec khác | Phải dùng tài khoản test độc lập hoặc test ở môi trường mock |
+| **Chạy test "Check limit download" trên tài khoản chung** | Đốt hết 10 lượt tải/ngày của tài khoản Free User dùng chung, làm gãy các spec khác | Phải dùng tài khoản test độc lập hoặc test ở môi trường mock |
 | **Thực hiện thanh toán tiền thật ở các test Mua EX** | Gây phát sinh chi phí và trừ tiền thật | Chỉ kiểm tra đến bước hiển thị modal/popover, tuyệt đối không gửi form thanh toán thẻ tín dụng |
 | **Dùng `page.waitForTimeout` chờ tải file** | Gây flaky test do mạng dao động | Bắt buộc dùng `page.waitForEvent('download', { timeout: 30_000 })` |
 | **Bỏ qua `enableAdBlocker` ở Guest/Free User** | Google Vignette overlay che mất nút download gây `TimeoutError` | Luôn gọi `await enableAdBlocker(page)` trong `beforeEach` |

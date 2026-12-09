@@ -5,7 +5,7 @@ DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 cd "$DIR"
 
 echo "================================================================"
-echo "   🔄 PHOTO-AC AUTOMATION - DONG BO TESTCASE MOI NHAT (macOS)"
+echo "   🔄 AC WORKS AUTOMATION (Photo-AC & Illust-AC) - DONG BO TESTCASE (macOS)"
 echo "================================================================"
 echo ""
 
