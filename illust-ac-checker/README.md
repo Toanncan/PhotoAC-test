@@ -10,10 +10,10 @@ Hệ thống cung cấp **2 Lựa chọn môi trường**:
 
 | Option | Môi trường | Base URL | HTTP Basic Auth | Tài khoản Downloader | Tài khoản Creator |
 |:---:|:---|:---|:---|:---|:---|
-| **`[1]`** | **Production** | `https://www.ac-illust.com` | Không | `phihoang12b2@gmail.com` | `phi.qtmax@gmail.com` |
-| **`[2]`** | **Site Test** | **Nhập URL test tùy ý**<br>*(Mặc định: `https://test-giang.ac-illust.com`)* | Tự động chèn (`acworks` / `acworks!@#`) | `acworks.toannguyen1@gmail.com` | `acworks.toannguyen1@gmail.com` |
+| **`[1]`** | **Production** | `https://www.ac-illust.com` | Không | Đọc từ `illust-ac/.env` *(hoặc cấu hình nội bộ)* | Đọc từ `illust-ac/.env` *(hoặc cấu hình nội bộ)* |
+| **`[2]`** | **Site Test** | **Nhập URL test tùy ý**<br>*(Mặc định theo cấu hình site test)* | Tự động chèn từ `HTTP_USER` / `HTTP_PASS` | Đọc từ `illust-ac/.env` (`PREMIUM_USER_EMAIL` / `FREE_USER_EMAIL`) | Đọc từ `illust-ac/.env` (`CREATOR_EMAIL`) |
 
-*(Lưu ý: Tool tự động nhận diện thông tin tài khoản trong file `illust-ac/.env` nếu có).*
+*(Lưu ý: Tool tự động nhận diện thông tin tài khoản và HTTP Basic Auth trong file `illust-ac/.env` nếu có. Không commit thông tin đăng nhập thật vào tài liệu.)*
 
 ---
 

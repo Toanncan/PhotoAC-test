@@ -1,9 +1,9 @@
 @echo off
-title Photo-AC - Cai Dat Moi Truong Ban Dau
+title AC Works Automation - Cai Dat Moi Truong Ban Dau
 color 0E
 
 echo ================================================================
-echo    PHOTO-AC AUTOMATION - CAI DAT MOI TRUONG LAN DAU
+echo    AC WORKS AUTOMATION (Photo-AC ^& Illust-AC) - CAI DAT LAN DAU
 echo ================================================================
 echo.
 

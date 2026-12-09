@@ -8,7 +8,7 @@ cd "$DIR"
 chmod +x *.command 2>/dev/null || true
 
 echo "================================================================"
-echo "   ⚙️ PHOTO-AC AUTOMATION - CAI DAT MOI TRUONG LAN DAU (macOS)"
+echo "   ⚙️ AC WORKS AUTOMATION (Photo-AC & Illust-AC) - CAI DAT LAN DAU (macOS)"
 echo "================================================================"
 echo ""
 

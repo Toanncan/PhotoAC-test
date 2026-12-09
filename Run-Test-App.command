@@ -5,7 +5,7 @@ DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
 cd "$DIR"
 
 echo "================================================================"
-echo "   🚀 PHOTO-AC AUTOMATION TEST PORTAL (macOS / iMac LAUNCHER)"
+echo "   🚀 AUTOMATION TEST PORTAL (Photo-AC & Illust-AC - macOS)"
 echo "================================================================"
 echo ""
 
@@ -22,8 +22,8 @@ fi
 if [ ! -d "node_modules" ]; then
     echo "[INFO] Dang cai dat dependencies lan dau tien (npm install)..."
     npm install
-    echo "[INFO] Cai dat Playwright Browsers..."
-    npx playwright install chromium
+    echo "[INFO] Cai dat Playwright Browsers (Chromium & Firefox)..."
+    npx playwright install chromium firefox
 fi
 
 # 3. Kiem tra Java Runtime cho Allure Report

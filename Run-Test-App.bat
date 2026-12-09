@@ -17,8 +17,8 @@ if errorlevel 1 goto :no_node
 if not exist "node_modules\" (
     echo [INFO] Dang cai dat thu vien lan dau tien...
     call npm install
-    echo [INFO] Dang cai dat Playwright browsers...
-    call npx playwright install chromium
+    echo [INFO] Dang cai dat Playwright browsers (Chromium ^& Firefox)...
+    call npx playwright install chromium firefox
 )
 
 :: 3. Kiem tra Java Runtime cho Allure Report

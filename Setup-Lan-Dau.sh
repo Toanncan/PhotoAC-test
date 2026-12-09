@@ -1,1 +1,0 @@
-Setup-Lan-Dau.command

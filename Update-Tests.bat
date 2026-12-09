@@ -1,9 +1,9 @@
 @echo off
-title Photo-AC - Cap Nhat Testcase Moi
+title AC Works Automation - Cap Nhat Testcase Moi
 color 0A
 
 echo ================================================================
-echo    PHOTO-AC AUTOMATION - DONG BO TESTCASE MOI NHAT
+echo    AC WORKS AUTOMATION (Photo-AC ^& Illust-AC) - DONG BO TESTCASE
 echo ================================================================
 echo.
 

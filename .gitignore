@@ -61,9 +61,10 @@ credentials.json
 gmail-token.json
 **/credentials.json
 **/gmail-token.json
-ac_receipt_no_1910696.pdf
+# Downloaded receipt PDFs
+ac_receipt_no_*.pdf
+ac-receipt-no-*.pdf
 
-# Test gmail temporary spec
-/src/tests/downloader/test-gmail.spec.ts
+# Local personal helper scripts
 connect-rds-dbeaver.sh
 video-ac-db

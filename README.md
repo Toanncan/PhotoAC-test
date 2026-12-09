@@ -1,8 +1,8 @@
-# 📸 photo-ac-test — Playwright E2E Automation Framework
+# 📸🎨 AC Works E2E Automation Framework — Photo-AC & Illust-AC
 
-> **E2E Web UI Automation Framework** 
+> **Monorepo E2E Web UI Automation Framework** cho **Photo-AC** (`photo-ac.com`), **Illust-AC** (`ac-illust.com`) và **Local Test Portal** (`dashboard/`).
 >
-> 🚀 **Công nghệ sử dụng:** Playwright + TypeScript (Strict Mode) | **Báo cáo:** Allure Report + HTML Report
+> 🚀 **Công nghệ sử dụng:** Playwright + TypeScript (Strict Mode) | **Báo cáo:** Allure Report + Playwright HTML Report
 
 ---
 
@@ -10,240 +10,203 @@
 
 | Công cụ | Phiên bản khuyến nghị |
 | :--- | :--- |
-| **Node.js** | `>= 18.x` (LTS khuyến nghị) |
+| **Node.js** | `>= 18.x` (LTS khuyến nghị, CI dùng Node `20`) |
 | **npm** | `>= 9.x` |
-| **Allure CLI** | `>= 2.x` (Dùng để xuất báo cáo trực quan) |
+| **Java Runtime (JRE/JDK)** | `>= 17` (Cần thiết để biên dịch Allure Report) |
 
 ---
 
 ## 🚀 Hướng dẫn cài đặt (Installation Guide)
 
-Chọn tab tương ứng với hệ điều hành của bạn để cài đặt môi trường:
+> 💡 **Dành cho QA / Non-tech:** Bạn có thể dùng bộ 1-Click Launchers (`Setup-Lan-Dau.bat` trên Windows hoặc `Setup-Lan-Dau.command` trên macOS). Xem hướng dẫn chi tiết tại [HUONG-DAN-SU-DUNG.md](HUONG-DAN-SU-DUNG.md).
 
 ### 💻 Dành cho Windows
 
 #### **Bước 1: Cài đặt Node.js**
-Bạn có thể cài đặt Node.js bằng một trong các cách sau:
-* **Tải trực tiếp:** Truy cập trang chủ [Node.js LTS](https://nodejs.org/) tải bản installer `.msi` và cài đặt.
-* **Sử dụng Command Line (Khuyên dùng):**
-  Mở **PowerShell** với quyền Admin và chạy lệnh:
+* **Tải trực tiếp:** Truy cập [Node.js LTS](https://nodejs.org/) tải bản `.msi` và cài đặt.
+* **Hoặc qua PowerShell:**
   ```powershell
   winget install OpenJS.NodeJS
   ```
-  *(Sau khi cài đặt xong, hãy khởi động lại Terminal và kiểm tra phiên bản bằng lệnh `node -v` và `npm -v`)*
+  *(Khởi động lại Terminal và kiểm tra bằng `node -v` và `npm -v`.)*
 
-#### **Bước 2: Cài đặt Allure CLI**
-Để tạo và mở Allure Report, bạn cần cài đặt Allure CLI:
-* **Cách 1: Cài đặt qua npm (Nhanh nhất)**
-  ```powershell
-  npm install -g allure-commandline --save-dev
-  ```
-* **Cách 2: Sử dụng Scoop (Nếu có)**
-  ```powershell
-  scoop install allure
-  ```
-* **Cách 3: Sử dụng Chocolatey (Nếu có)**
-  ```powershell
-  choco install allure
-  ```
+#### **Bước 2: Cài đặt Java Runtime (cho Allure Report)**
+```powershell
+winget install --id EclipseAdoptium.Temurin.17.JRE -e
+```
+*(Allure CLI đã được cài sẵn trong `devDependencies` của dự án — có thể chạy qua `npx allure` hoặc các lệnh `npm run report:*:allure`.)*
 
 ---
 
 ### 🍎 Dành cho macOS
 
 #### **Bước 1: Cài đặt Node.js**
-* **Sử dụng Homebrew (Khuyên dùng):**
-  Mở **Terminal** và chạy:
-  ```bash
-  brew install node
-  ```
-* **Sử dụng NVM (Node Version Manager - Dành cho lập trình viên quản lý nhiều phiên bản Node):**
-  ```bash
-  curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
-  # Sau đó khởi động lại terminal hoặc reload shell profile
-  nvm install --lts
-  nvm use --lts
-  ```
+```bash
+brew install node
+```
+*(Hoặc dùng `nvm install --lts && nvm use --lts`.)*
 
-#### **Bước 2: Cài đặt Allure CLI**
-* **Sử dụng Homebrew (Khuyên dùng):**
-  ```bash
-  brew install allure
-  ```
-* **Sử dụng npm:**
-  ```bash
-  npm install -g allure-commandline --save-dev
-  ```
+#### **Bước 2: Cài đặt Java Runtime (cho Allure Report)**
+```bash
+brew install openjdk@17
+```
 
 ---
 
-### 🛠️ Các bước thiết lập dự án chung (Cả Windows & macOS)
+### 🛠️ Thiết lập dự án chung (Windows & macOS)
 
-Sau khi hoàn thành thiết lập môi trường, thực hiện các bước sau tại thư mục gốc dự án:
+Thực hiện tại thư mục gốc của repository:
 
-#### **Bước 3: Tải mã nguồn & Cài đặt Dependencies**
+#### **Bước 3: Cài đặt Dependencies**
 ```bash
-# Cài đặt các package cần thiết trong package.json
 npm install
 ```
 
-#### **Bước 4: Cài đặt Trình duyệt của Playwright**
-Tải xuống các trình duyệt (Chromium, Firefox, WebKit) mà Playwright quản lý:
+#### **Bước 4: Cài đặt Trình duyệt Playwright**
 ```bash
-npx playwright install
-# (Tùy chọn) Cài đặt kèm các thư viện hệ thống cần thiết (đặc biệt hữu ích trên Linux/macOS hoặc CI):
+npx playwright install chromium firefox
+# (Tùy chọn cài thêm WebKit hoặc thư viện hệ thống trên Linux/CI)
 npx playwright install --with-deps
 ```
 
-#### **Bước 5: Cấu hình Biến môi trường**
-1. Nhân bản file cấu hình mẫu:
+#### **Bước 5: Cấu hình Biến môi trường (`.env` riêng cho từng Site)**
+Mỗi workspace (`photo-ac/` và `illust-ac/`) đọc file `.env` riêng nằm trong thư mục của nó:
+
+1. Nhân bản file mẫu cho từng site:
    * **Windows (PowerShell):**
      ```powershell
-     Copy-Item .env.example .env
+     Copy-Item photo-ac\.env.example photo-ac\.env
+     Copy-Item illust-ac\.env.example illust-ac\.env
      ```
    * **macOS / Linux (Terminal):**
      ```bash
-     cp .env.example .env
+     cp photo-ac/.env.example photo-ac/.env
+     cp illust-ac/.env.example illust-ac/.env
      ```
-2. Mở file `.env` vừa tạo và điền thông tin tài khoản test của bạn:
-   ```env
-   BASE_URL=link test.
-   
-   # Thông tin tài khoản Download Member - Premium
-   PREMIUM_USER_EMAIL=your-email@example.com
-   PREMIUM_USER_PASSWORD=your-password
-   
-   # Thông tin tài khoản Download Member - Free
-   FREE_USER_EMAIL=your-free-email@example.com
-   FREE_USER_PASSWORD=your-free-password
-   
-   # Thông tin tài khoản Creator (người sáng tạo nội dung)
-   CREATOR_EMAIL=your-creator-email@example.com
-   CREATOR_PASSWORD=your-creator-password
-   ```
+2. Mở `photo-ac/.env` và `illust-ac/.env` để điền URL môi trường test, HTTP Basic Auth (nếu site staging yêu cầu) và thông tin tài khoản theo từng vai trò (`PREMIUM_USER_*`, `FREE_USER_*`, `CREATOR_*`).
    > ⚠️ **LƯU Ý:** Tuyệt đối không commit file `.env` lên Git để bảo mật thông tin tài khoản.
 
 ---
 
 ## 🧪 Thực thi Automation Test (Running Tests)
 
-Hệ thống cung cấp sẵn các câu lệnh script trong [package.json]:
+### 1. Chạy qua Giao diện Web (Local Test Portal — Khuyên dùng cho QA)
+```bash
+npm run dashboard
+```
+*(Hoặc click đúp `Run-Test-App.bat` trên Windows / `Run-Test-App.command` trên macOS. Giao diện tự mở tại `http://localhost:4000`.)*
+
+### 2. Chạy qua Terminal CLI ([package.json](package.json))
 
 | Lệnh chạy | Mô tả |
 | :--- | :--- |
-| `npm test` | Chạy toàn bộ test suite ở chế độ ẩn danh (**headless mode**) |
-| `npm run test:headed` | Chạy test và hiển thị trình duyệt trực quan (**headed mode**) |
-| `npm run test:ui` | Mở giao diện tương tác **Playwright UI mode** (Cực kỳ tiện lợi khi phát triển test) |
-| `npm run test:debug` | Khởi chạy chế độ **Playwright Inspector** để debug từng dòng code |
-| `npm run test:chromium` | Chỉ chạy test trên trình duyệt **Chromium** |
-| `npm run test:smoke` | Chỉ chạy các test case có gắn tag `@smoke` |
-| `npm run test:regression` | Chỉ chạy các test case có gắn tag `@regression` |
+| `npm run dashboard` | Khởi chạy Local Test Portal tại `http://localhost:4000` |
+| `npm run test:photo` / `npm test` | Chạy toàn bộ test suite của **Photo-AC** |
+| `npm run test:illust` | Chạy toàn bộ test suite của **Illust-AC** |
+| `npm run test:photo:headed` / `test:illust:headed` | Chạy test ở chế độ hiển thị trình duyệt (**headed mode**) |
+| `npm run test:photo:chromium` / `test:illust:chromium` | Chạy đủ 4 role (`guest`, `free-user`, `premium`, `creator`) trên **Chromium** |
+| `npm run test:photo:firefox` / `test:illust:firefox` | Chạy đủ 4 role (`guest`, `free-user`, `premium`, `creator`) trên **Firefox** |
+| `npm run test:photo:guest` / `test:illust:guest` | Chỉ chạy role **Guest** trên Chromium |
+| `npm run test:photo:ui` / `test:illust:ui` | Mở **Playwright UI Mode** tương tác trực quan |
+| `npm run test:photo:debug` / `test:illust:debug` | Mở **Playwright Inspector** để debug từng bước |
+| `npm run lint` | Kiểm tra TypeScript strict mode (`tsc --noEmit`) cho cả 2 site |
 
 ---
 
 ## 📊 Xuất báo cáo kết quả (Reporting)
 
-Dự án hỗ trợ xuất 2 loại báo cáo kết quả test:
-
-### 1. Playwright HTML Report (Tích hợp sẵn)
-Báo cáo mặc định nhẹ nhàng, hiển thị chi tiết các bước chạy và chụp ảnh màn hình lỗi (nếu có).
+### 1. Playwright HTML Report
 ```bash
-# Xem báo cáo sau khi test chạy xong
-npm run report
+# Mở Playwright HTML Report của từng site
+npm run report:photo
+npm run report:illust
 ```
 
-### 2. Allure Report (Trực quan & Đẹp mắt)
-Báo cáo chuyên sâu, biểu diễn bằng biểu đồ Dashboard sinh động.
+### 2. Allure Report
 ```bash
-# Bước 1: Tạo và tự động mở Allure Report trên trình duyệt local
+# Tạo và tự động mở Allure Report cho từng site
+npm run report:photo:allure
+npm run report:illust:allure
+
+# Hoặc tạo/mở báo cáo từ kết quả chạy tại thư mục gốc
 npm run report:allure
-
-# Bước 2: Chỉ mở lại báo cáo Allure đã tạo trước đó
 npm run allure:open
-
-# Bước 3: Dọn dẹp các kết quả chạy cũ
-npm run clean
 ```
 
 ---
 
 ## 📁 Cấu trúc thư mục dự án (Project Structure)
 
-Cấu trúc thư mục thực tế của dự án được tổ chức theo chuẩn **Page Object Model (POM)**:
+Dự án được tổ chức theo mô hình **Monorepo + Page Object Model (POM)**:
 
-```
-photo-ac-test/
-├── photo-ac/                   # Workspace kiểm thử cho website Photo-AC (photo-ac.com)
+```text
+PhotoAC-test/
+├── photo-ac/                   # Workspace kiểm thử cho Photo-AC (photo-ac.com)
 │   ├── playwright.config.ts    # Cấu hình Playwright riêng cho Photo-AC
 │   ├── tsconfig.json           # Cấu hình TypeScript riêng cho Photo-AC
 │   ├── package.json            # Package config của Photo-AC workspace
+│   ├── .env.example            # Mẫu biến môi trường cho Photo-AC
+│   ├── docs/                   # Functional Specs & Test Cases (specs/, testcases/)
 │   ├── test-data/              # Dữ liệu test mẫu của Photo-AC
 │   └── src/
-│       ├── pages/              # [Page Object Classes] Khai báo Selector và Action UI
-│       │   ├── common/         # Page objects dùng chung (Home, Login, Search Results...)
-│       │   ├── downloader/     # Page objects cho Downloader (Profile, Receipts...)
-│       │   ├── creator/        # Page objects cho Creator (Ranking...)
-│       │   └── mobile/         # Page objects cho giao diện Mobile
-│       ├── fixtures/           # [Custom Fixtures] Khởi tạo Page Objects & Auth Session
-│       ├── tests/              # [Test Specifications] Test scripts phân cấp theo vai trò:
-│       │   ├── auth/           # Login flow & session setup files
-│       │   ├── creator/        # Test scripts cho Creator (upload, ranking...)
-│       │   ├── downloader/     # Test scripts cho Downloader phân theo 3 Role:
-│       │   │   ├── guest/      # Role Guest (search, download...)
-│       │   │   ├── free-user/  # Role Free User (search, download, register...)
-│       │   │   └── premium/    # Role Premium User (search, download, receipts, profile-edit...)
-│       │   └── mobile/         # Test scripts cho giao diện Mobile
-│       └── utils/              # [Utilities] Tiện ích (Email, PDF, helpers, test-data...)
+│       ├── pages/              # [Page Object Classes] common/, downloader/, creator/, mobile/
+│       ├── fixtures/           # [Custom Fixtures] base.fixture.ts, auth.fixture.ts, mobile.fixture.ts
+│       ├── tests/              # [Test Specs] auth/, creator/, downloader/{guest,free-user,premium}/, mobile/
+│       └── utils/              # [Utilities] env.config, helpers, test-data, mail-tm, pdf, email-verification...
 │
-├── illust-ac/                  # Workspace kiểm thử cho website AC-Illust (ac-illust.com)
-│   ├── playwright.config.ts    # Cấu hình Playwright riêng cho AC-Illust
-│   ├── tsconfig.json           # Cấu hình TypeScript riêng cho AC-Illust
-│   ├── package.json            # Package config của AC-Illust workspace
-│   ├── test-data/              # Dữ liệu test mẫu của AC-Illust
+├── illust-ac/                  # Workspace kiểm thử cho Illust-AC (ac-illust.com)
+│   ├── playwright.config.ts    # Cấu hình Playwright riêng cho Illust-AC
+│   ├── tsconfig.json           # Cấu hình TypeScript riêng cho Illust-AC
+│   ├── package.json            # Package config của Illust-AC workspace
+│   ├── .env.example            # Mẫu biến môi trường cho Illust-AC
+│   ├── docs/                   # Functional Specs & Test Cases (specs/, testcases/)
+│   ├── test-data/              # Dữ liệu test mẫu của Illust-AC
 │   └── src/
-│       ├── pages/              # Page objects cho AC-Illust
-│       ├── fixtures/           # Fixtures cho AC-Illust
-│       ├── tests/              # Test specs cho AC-Illust (auth, creator, downloader/{guest,free-user,premium})
-│       └── utils/              # Tiện ích bổ trợ cho AC-Illust
+│       ├── pages/              # Page Objects cho Illust-AC
+│       ├── fixtures/           # Fixtures cho Illust-AC
+│       ├── tests/              # Test Specs (auth/, creator/, downloader/{guest,free-user,premium}/)
+│       └── utils/              # Tiện ích bổ trợ cho Illust-AC
 │
-├── dashboard/                  # Server & Web Test Portal UI cho team QA (Chạy test 1-click)
+├── dashboard/                  # Local Test Portal Server, Custom SSE Reporter & Web UI
+├── photo-ac-checker/           # CLI Tool kiểm tra HTTP Status 200 độc lập cho Photo-AC
+├── illust-ac-checker/          # CLI Tool kiểm tra HTTP Status 200 độc lập cho Illust-AC
+├── video-ac-checker/           # CLI Tool kiểm tra HTTP Status 200 độc lập cho Video-AC
+├── .agent/                     # AI Agent Rules, Project Profile, Feature Catalogs & Skills
 ├── .github/workflows/          # CI/CD pipelines (photo-ac.yml & illust-ac.yml)
-├── package.json                # Quản lý Workspaces & Scripts điều phối
+├── package.json                # Quản lý Monorepo Workspaces & Scripts điều phối
 ├── tsconfig.json               # Cấu hình TypeScript gốc cho Monorepo
-├── Run-Test-App.bat            # Launcher khởi động Test Portal trên Windows
-└── Setup-Lan-Dau.bat           # Script cài đặt môi trường ban đầu
+├── Setup-Lan-Dau.{bat,command} # 1-Click cài đặt môi trường lần đầu (Windows / macOS)
+├── Run-Test-App.{bat,command}  # 1-Click khởi động Local Test Portal (Windows / macOS)
+├── Update-Tests.{bat,command}  # 1-Click đồng bộ mã nguồn mới nhất (Windows / macOS)
+└── HUONG-DAN-SU-DUNG.md        # Hướng dẫn sử dụng nhanh cho QA / Non-tech
 ```
 
 ---
 
 ## 🏗️ Kiến trúc Framework & Quy tắc cốt lõi (Best Practices)
 
-Để đảm bảo dự án chạy ổn định, song song và dễ bảo trì, mọi thành viên cần tuân thủ các nguyên tắc sau:
-
 ### 1. Phân tách rõ ràng (Separation of Concerns)
-* **Page Object classes** (`src/pages/`): Chỉ khai báo Selector và các hành vi tương tác trên UI. **Không thực hiện Assertions tại đây**.
-* **Test specs** (`src/tests/`): Chứa luồng kiểm thử chính và các câu lệnh so sánh kết quả (`expect`).
+* **Page Object classes** (`src/pages/`): Chỉ khai báo Locator và các hành vi tương tác trên UI. **Không đặt `expect()` nghiệp vụ hay `test.step()` tại đây**.
+* **Test specs** (`src/tests/`): Chứa luồng kiểm thử, `test.step()` và các assertions (`expect`).
 
 ### 2. Quy tắc vàng khi phát triển Code
 
 | ✅ Nên làm | ❌ Tránh làm |
 | :--- | :--- |
-| Luôn import `test` từ `base.fixture.ts` thay vì `@playwright/test` để tận dụng các page objects đã được khởi tạo tự động. | Không khởi tạo thủ công `new LoginPage(page)` trong từng file spec nếu đã có fixture hỗ trợ. |
-| Sử dụng Web-First Assertions (`await expect(locator).toBeVisible()`) để tự động chờ element xuất hiện. | Tránh dùng hard-timeout như `page.waitForTimeout(5000)` làm chậm test suite. |
-| Sử dụng bộ định vị ngữ nghĩa (Semantic Locator) như `page.getByRole()`, `page.getByLabel()`. | Không sử dụng XPath tuyệt đối dựa trên cấu trúc giao diện dễ bị thay đổi. |
-| Mọi dữ liệu cần tính duy nhất (Email tạo mới, tên...) phải được sinh tự động bằng [test-data.ts](../src/utils/test-data.ts). | Không hardcode dữ liệu test trùng lặp gây xung đột khi chạy song song. |
+| Luôn import `{ test, expect }` từ `base.fixture.ts` thay vì `@playwright/test` để dùng sẵn Page Objects. | Không khởi tạo thủ công `new LoginPage(page)` trong spec nếu đã có fixture hỗ trợ. |
+| Sử dụng Web-First Assertions (`await expect(locator).toBeVisible()`) trước khi đếm hoặc tương tác. | Không dùng hard-timeout như `page.waitForTimeout(5000)`. |
+| Sử dụng Semantic Locator (`getByRole`, `getByLabel`, `getByPlaceholder`, `getByText`). | Không dùng XPath tuyệt đối hoặc CSS selector theo hash động / `nth-child`. |
+| Sinh dữ liệu định danh động bằng [photo-ac/src/utils/test-data.ts](photo-ac/src/utils/test-data.ts) hoặc [illust-ac/src/utils/test-data.ts](illust-ac/src/utils/test-data.ts). | Không hardcode dữ liệu định danh trùng lặp gây xung đột khi chạy song song. |
 
-### 3. Tối ưu hóa Đăng nhập (Session Sharing)
-Dự án áp dụng cơ chế đăng nhập 1 lần qua `auth.setup.ts`. Session đăng nhập sẽ được lưu vào `.auth/user.json` và tự động đính kèm vào các test case chạy sau, giúp giảm thiểu thời gian đăng nhập lặp đi lặp lại.
+### 3. Quản lý Đăng nhập theo Vai trò (Role-based Session Sharing)
+* **Guest:** Chạy hoàn toàn ẩn danh với `storageState: { cookies: [], origins: [] }` (không cần đăng nhập).
+* **Free User / Premium User / Creator:** Áp dụng cơ chế Setup Project chạy đăng nhập 1 lần theo từng trình duyệt (`{free-user,premium-user,creator}{,-firefox}.setup.ts`), lưu session vào `<site>/.auth/*.json` và tự động tái sử dụng cho các spec cùng vai trò.
 
 ---
 
-## 🧹 Dọn dẹp thư mục rác (Clean Workspace)
+## 🧹 Dọn dẹp kết quả chạy cũ (Clean Workspace)
 
-Trong quá trình chạy test và debug, các thư mục log và report sẽ phình to ra. Bạn có thể xóa sạch chúng bằng lệnh:
+Để xóa toàn bộ `allure-results`, `allure-report`, `playwright-report`, `test-results` và session `.auth` ở cả thư mục gốc lẫn 2 workspace:
 ```bash
 npm run clean
 ```
-
----
-
