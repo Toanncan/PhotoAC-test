@@ -1,5 +1,6 @@
 ---
 trigger: model_decision
+description: Feature Catalog Auth & Session Management cho Photo-AC & Illust-AC (4 Roles Session Matrix, storageState isolation, .auth/*.json protection).
 ---
 
 # Feature Catalog: Auth & Session Management — Photo-AC & Illust-AC
@@ -13,13 +14,13 @@ trigger: model_decision
 
 | Vai trò | Biến `.env` | Setup Chromium | Setup Firefox | StorageState Chromium | StorageState Firefox | Project Playwright | Thư Mục Test Bắt Buộc |
 |---|---|---|---|---|---|---|---|
-| **Guest** | *Không cần* | *Không cần* | *Không cần* | `cookies: []` | `cookies: []` | `chromium-guest` / `firefox-guest` | `src/tests/downloader/guest/` |
+| **Guest** | *Không cần* | *Không cần* | *Không cần* | `cookies: []` | `cookies: []` | `chromium-guest` / `firefox-guest` / `webkit-guest` *(+ `mobile-chromium-guest` trên Photo-AC)* | `src/tests/downloader/guest/` *(mobile: `src/tests/mobile/`)* |
 | **Free User** | `FREE_USER_EMAIL` / `FREE_USER_PASSWORD` | `free-user.setup.ts` | `free-user-firefox.setup.ts` | `.auth/free-user.json` | `.auth/free-user-firefox.json` | `chromium-free-user` / `firefox-free-user` | `src/tests/downloader/free-user/` |
 | **Premium User** | `PREMIUM_USER_EMAIL` / `PREMIUM_USER_PASSWORD` | `premium-user.setup.ts` | `premium-user-firefox.setup.ts` | `.auth/premium-user.json` | `.auth/premium-user-firefox.json` | `chromium-premium` / `firefox-premium` | `src/tests/downloader/premium/` |
 | **Creator** | `CREATOR_EMAIL` / `CREATOR_PASSWORD` | `creator.setup.ts` | `creator-firefox.setup.ts` | `.auth/creator.json` | `.auth/creator-firefox.json` | `chromium-creator` / `firefox-creator` | `src/tests/creator/` |
 
 > ⚠️ **LƯU Ý QUAN TRỌNG:**
-> - Các luồng kiểm thử Đăng nhập/Đăng xuất chung (Auth flows) bắt buộc lưu tại `src/tests/auth/login.spec.ts`.
+> - Các luồng kiểm thử Đăng nhập/Đăng xuất chung (Auth flows) lưu tại `src/tests/auth/login.spec.ts` *(lưu ý: `playwright.config.ts` hiện tại chưa khai báo project riêng match `**/auth/**/*.spec.ts`, cần chạy chỉ định file/project phù hợp nếu chưa bổ sung project `auth`)*.
 > - TUYỆT ĐỐI CẤM tạo file spec trực tiếp ở gốc `src/tests/downloader/`. Phải luôn đặt trong đúng subfolder role (`guest/`, `free-user/`, hoặc `premium/`).
 
 ---

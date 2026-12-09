@@ -1,6 +1,6 @@
 ---
-name: Local Test Portal Manager
-description: Skill quan ly, van hanh, tuy bien va mo rong Local Test Portal cho team QA va non-tech members — bao gom Playwright runner UI, SSE realtime events, Allure report auto-generation, va 1-click cross-platform launchers.
+name: test_runner_portal
+description: Skill quản lý, vận hành, tùy biến và mở rộng Local Test Portal cho team QA và non-tech members — bao gồm Playwright runner UI, SSE realtime events, Allure report auto-generation và 1-click cross-platform launchers.
 ---
 
 # Local Test Portal Manager
@@ -23,6 +23,7 @@ Run-Test-App.bat            # 1-Click Launcher cho Windows
 Run-Test-App.command        # 1-Click Launcher cho macOS / iMac
 Setup-Lan-Dau.bat           # 1-Click Cai dat moi truong & browsers cho Windows
 Setup-Lan-Dau.command       # 1-Click Cai dat moi truong & browsers cho macOS
+Setup-Lan-Dau.sh            # 1-Click Cai dat moi truong & browsers cho Linux / Shell
 Update-Tests.bat            # 1-Click Dong bo testcase moi tu Git cho Windows
 Update-Tests.command        # 1-Click Dong bo testcase moi tu Git cho macOS
 HUONG-DAN-SU-DUNG.md        # Tai lieu huong dan 3 buoc cho team non-tech
@@ -33,7 +34,7 @@ HUONG-DAN-SU-DUNG.md        # Tai lieu huong dan 3 buoc cho team non-tech
 ## Các Tính Năng Cốt Lõi
 
 1. **Điều khiển linh hoạt:**
-   - Chọn Trình duyệt / Role (`chromium-downloader`, `chromium-creator`, `firefox-downloader`, v.v.).
+   - Chọn Trình duyệt / Role (8 projects hiện có trong `dashboard/server.js`): `chromium-guest`, `chromium-free-user`, `chromium-premium`, `chromium-creator`, `firefox-guest`, `firefox-free-user`, `firefox-premium`, `firefox-creator` *(giữ alias tương thích ngược `chromium-downloader` ➔ `chromium-premium`, `firefox-downloader` ➔ `firefox-premium`; lưu ý `webkit-guest` và `mobile-chromium-guest` hiện chưa khai báo trên UI Dashboard)*.
    - Chọn Chế độ: `Headed` (hiện trình duyệt để quan sát) hoặc `Headless` (chạy ngầm).
    - Chọn Phạm vi: Toàn bộ suite hoặc từng file spec riêng lẻ (kèm tính năng lọc tìm file và chạy lại test thất bại).
    - Chọn số lượng worker (song song hoặc tuần tự).

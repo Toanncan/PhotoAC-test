@@ -1,10 +1,21 @@
 ---
 name: spec-to-testcase
-description: Đọc tài liệu đặc tả chức năng (Functional Spec) từ thư mục docs/specs/, áp dụng các kỹ thuật thiết kế kiểm thử (EP, BVA, Decision Table, State Transition, Role Matrix, Cross-Role Parity) và xuất file Test Case chi tiết định dạng bảng 9 cột chuẩn Markdown tại docs/testcases/ phục vụ Manual QA và QA Automation. Sử dụng khi người dùng yêu cầu viết test case, tạo kịch bản kiểm thử hoặc sinh bộ test từ file spec.
+description: Đọc tài liệu đặc tả chức năng (Functional Spec tại docs/specs/) hoặc Requirements/Jira, áp dụng kỹ thuật thiết kế kiểm thử (EP, BVA, Decision Table, State Transition, Role Matrix, Cross-Role Parity) theo chế độ Quick (mặc định) hoặc Interactive RBT (Q&A + Risk) và xuất file Test Case bảng 9 cột chuẩn Markdown tại docs/testcases/.
 ---
 
 # MỤC TIÊU
-Chuyển đổi tài liệu đặc tả chức năng (`docs/specs/*.md`) thành bộ Test Case tinh gọn, đầy đủ, không dư thừa theo đúng cấu trúc **bảng 9 cột** chuẩn của dự án, đảm bảo truy vết 100% với Acceptance Criteria, đồng bộ đa vai trò (Cross-Role Parity), không tự bịa hành vi chưa xác minh và sẵn sàng chuyển đổi trực tiếp sang Playwright Automation.
+Chuyển đổi tài liệu đặc tả chức năng (`<site>/docs/specs/*.md`) hoặc tài liệu Requirements (kể cả kết quả từ `/requirements_analyzer`) thành bộ Test Case tinh gọn, đầy đủ, không dư thừa theo đúng cấu trúc **bảng 9 cột** chuẩn của dự án, đảm bảo truy vết 100% với Acceptance Criteria, đồng bộ đa vai trò (Cross-Role Parity), không tự bịa hành vi chưa xác minh và sẵn sàng chuyển đổi trực tiếp sang Playwright Automation (`/testcase-to-automation`).
+
+---
+
+# CHỌN CHẾ ĐỘ THỰC THI (TỰ ĐỘNG ĐIỀU PHỐI)
+
+| Chế độ | Khi nào áp dụng | Cách chạy |
+|---|---|---|
+| **Chế độ 1: Quick (Mặc định)** | Đã có Functional Spec (`docs/specs/*-spec.md`) hoặc Requirements rõ ràng | Chạy **1 lượt duy nhất**, không dừng giữa chừng, xuất thẳng file Test Case chuẩn 9 cột theo Mục 1–3 bên dưới |
+| **Chế độ 2: Interactive RBT** | Yêu cầu thô/mơ hồ nhiều điểm chưa chốt, phạm vi lớn (> 3 modules), logic chồng chéo, hoặc user yêu cầu *"chạy kỹ / chế độ RBT"* | Chạy tuần tự có **2 Checkpoint dừng chờ user**: **(1)** Q&A làm rõ điểm mơ hồ (`Q1`, `Q2`...; điểm chưa chốt đưa vào `[CL-xx]`) ➔ **(2)** Phân rã Module, đánh giá Risk (`Cao` / `Trung bình` / `Thấp`) & review danh sách High-Level Scenarios ánh xạ `REQ-xx`/`AC-xx` ➔ sau khi user duyệt mới sinh Test Case chi tiết bảng 9 cột (ghi thêm `Risk: High/Medium/Low` vào cột `Note` hoặc bảng tổng hợp mà **không đổi schema 9 cột**) |
+
+> Nếu đang ở chế độ Quick nhưng phát hiện yêu cầu quá mơ hồ hoặc thiếu thông tin cốt lõi, chủ động đề xuất chuyển sang **Chế độ Interactive RBT** trước khi sinh test case.
 
 ---
 
@@ -26,7 +37,7 @@ Chuyển đổi tài liệu đặc tả chức năng (`docs/specs/*.md`) thành 
      - *Nhóm Luồng Phân hóa (Divergent Flows):* Các điểm khác biệt theo phân quyền dựa trên bảng `Behavior Matrix theo Role` trong Spec (VD: chặn Sort Popular, Limit Modal, Quickview vs Detail, hiển thị 210 ảnh/trang...).
   2. **Cố định Bộ dữ liệu chung (Shared Test Data Baseline):** Các luồng chung phải sử dụng thống nhất 1 bộ từ khóa/dữ liệu chuẩn giữa các Role (VD: `学生`, `猫`, `flower`, `sky`, `ビジネス`, `オフィス`), tránh tình trạng Role này dùng tiếng Anh, Role kia dùng tiếng Nhật.
   3. **Kế thừa đồng bộ khi sinh cho Role tiếp theo:** Nếu đã có bộ Test Case của 1 Role trước đó (Master Role), **bắt buộc đọc bộ Test Case của Role gốc trước**. Với toàn bộ các case thuộc *Nhóm Common Flows*, giữ nguyên **100%** `Test data`, cấu trúc/thứ tự `Step` và điều kiện kiểm chứng cốt lõi ở `Expected` (chỉ đổi `Test Case ID`, `[Role]` ở `Title`, và `Precondition` đăng nhập Role mới). Không chèn tên Role vào mô tả bước chung.
-- Trích xuất toàn bộ các mục được đánh dấu `[Assumption / Cần xác nhận với PO/Dev]` trong Spec để đưa vào mục **Danh sách điểm cần làm rõ (`[CL-xx]`)** và ghi chú vào cột `Note` của các Test Case bị ảnh hưởng.
+- Trích xuất toàn bộ các mục được đánh dấu `[Assumption / Cần xác nhận với PO/Dev]` trong Spec (hoặc mã `AMB-XX` từ `/requirements_analyzer`) để đưa vào mục **Danh sách điểm cần làm rõ (`[CL-xx]`)** và ghi chú vào cột `Note` của các Test Case bị ảnh hưởng.
 
 ## 2. Ánh xạ kỹ thuật thiết kế kiểm thử (Tinh gọn, Đủ phủ, Không sinh rác)
 Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đến biên/ngoại lệ:
@@ -59,8 +70,13 @@ Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đ�
   - Đảm bảo **100% các mã `AC-xx`** trong Spec đều được ánh xạ tới ít nhất một Test Case tương ứng.
 
 ## 3. Xuất file Test Case Markdown
-- Trong câu trả lời cho người dùng: gắn link trỏ tới file đã tạo, hiển thị bảng thống kê nhanh số lượng Test Case theo độ ưu tiên (`High`, `Medium`, `Low`) và trạng thái Automation (`Auto: Yes`, `Manual-Only`, `Blocked`), và liệt kê các điểm `[CL-xx]` cần hỏi lại PO/Dev.
+- Trong câu trả lời cho người dùng: gắn link trỏ tới file đã tạo, hiển thị bảng thống kê nhanh số lượng Test Case theo độ ưu tiên (`High`, `Medium`, `Low`) và trạng thái Automation (`Auto: Yes`, `Manual-Only`, `Blocked`), liệt kê các điểm `[CL-xx]` cần hỏi lại PO/Dev và xuất **`🧹 Cleanup Summary`**.
 - Kiểm tra chéo đảm bảo số liệu trong bảng tổng hợp khớp **100%** với tổng số dòng trong bảng Test Case.
+
+### Mối Quan Hệ Với Skills Khác
+- Phân tích Jira ticket / `.doc` / Mockup trước đó ➔ `/requirements_analyzer`
+- Khảo sát URL thực tế để tạo Functional Spec trước đó ➔ `/url-to-spec`
+- Chuyển các case `Auto: Yes` sang Playwright TypeScript ➔ `/testcase-to-automation`
 
 ---
 

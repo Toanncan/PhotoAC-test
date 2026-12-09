@@ -15,7 +15,8 @@ Hệ thống tài liệu catalog hóa đặc tả nghiệp vụ, sự khác bi�
 |---|---|---|
 | **Search & Filters** | [`.agent/rules/features/search.md`](./search.md) | Viết test tìm kiếm, bộ lọc toolbar, sắp xếp, phân trang, hạn mức tìm kiếm |
 | **Download & Receipts** | [`.agent/rules/features/download.md`](./download.md) | Viết test tải ảnh, đếm ngược quảng cáo, hóa đơn PDF, thông tin gói cước |
-| **Creator** | [`.agent/rules/features/creator.md`](./creator.md) | Viết test upload tác phẩm, bảng xếp hạng, quản lý tranh/ảnh |
+| **Premium & Lifecycle** | [`.agent/rules/features/premium.md`](./premium.md) | Viết test nâng cấp Premium (Cá nhân/Doanh nghiệp), No-Ads, Tạm nghỉ (`休会`) & Hủy gói (`解約`) |
+| **Creator** | [`.agent/rules/features/creator.md`](./creator.md) | Viết test upload tác phẩm, danh sách tác phẩm (`photo-list`/`illust-list`), bảng xếp hạng |
 | **Auth & Session** | [`.agent/rules/features/auth.md`](./auth.md) | Viết test đăng nhập, quản lý session storageState, ma trận 4 vai trò |
 | **Tính năng mới** | `.agent/rules/features/<ten-feature>.md` | Nhân bản từ `_TEMPLATE.md` khi phát triển module mới |
 

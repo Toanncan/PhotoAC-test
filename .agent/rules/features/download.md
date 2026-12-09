@@ -1,5 +1,6 @@
 ---
 trigger: model_decision
+description: Feature Catalog Download, Receipts và Profile cho Photo-AC & Illust-AC (Single/Bulk Download, Extra License, Acworks creator rule, PDF Receipts, Profile Edit).
 ---
 
 # Feature Catalog: Download, Receipts & Profile — Photo-AC & Illust-AC
@@ -22,7 +23,7 @@ trigger: model_decision
 | **Giỏ hàng bản quyền (Bulk Extra License)** | ✅ | ✅ | Nút Cart "ライセンスまとめて購入". Chỉ dành cho Premium User. |
 | **Lưu vào Data AC** | ✅ | ✅ | Button logo chữ "A" lưu ảnh vào Data AC. |
 | **Hóa đơn PDF (`/user/receipts`)** | ✅ | ✅ | Chỉ Premium User có hóa đơn. Verify qua `PdfUtils`. |
-| **Verify email hóa đơn (Gmail API)** | ✅ | ✅ | Dùng `EmailVerificationHelper` (Gmail API). |
+| **Verify email (Mail.tm / Gmail API)** | ✅ | ✅ | Luồng email chính dùng `MailTmHelper` (`photo-ac/`); `EmailVerificationHelper` (Gmail API) chỉ dùng phụ trợ. |
 | **Chỉnh sửa Profile (`/user/profile`)** | ✅ | ✅ | Đổi tên hiển thị, avatar. Cùng cơ chế cả 2 site. |
 | **Lịch sử tải về (`/user/downloads`)** | ✅ | ✅ | Hiển thị danh sách ảnh đã tải. |
 
@@ -51,8 +52,8 @@ trigger: model_decision
 
 ```typescript
 // Bắt buộc verify creator trước khi thực hiện hành động download:
-await expect(downloadImagePage.creatorName).toBeVisible();
-await expect(downloadImagePage.creatorLink).toHaveAttribute('href', /profile\/43626/);
+await expect(photoDetailPage.creatorName).toBeVisible();
+await expect(photoDetailPage.creatorLink).toHaveAttribute('href', /profile\/43626/);
 ```
 
 ---
@@ -90,11 +91,12 @@ await expect(downloadImagePage.creatorLink).toHaveAttribute('href', /profile\/43
 
 ```typescript
 // BẮT BUỘC dùng PdfUtils từ src/utils/pdf.utils.ts:
-import { PdfUtils } from '../../utils/pdf.utils';
+import { PdfUtils } from '../../../utils/pdf.utils';
 
 const download = await page.waitForEvent('download');
 const filePath = await PdfUtils.saveAndAttach(download, testInfo, 'receipt');
-await PdfUtils.validatePdfStructure(filePath, 5000); // minBytes
+PdfUtils.validatePdfStructure(filePath, 5000); // synchronous (void), kiểm tra dung lượng & %PDF-
+const { missing } = await PdfUtils.verifyContent(filePath, ['領収書', 'ACワークス株式会社']);
 const metadata = await PdfUtils.getMetadata(filePath);
 ```
 
@@ -110,18 +112,26 @@ test('TC-RECEIPT-001: ...', async ({ page }) => {
 
 ## 7. Email Verification — Quy Tắc Kiểm Thử Email
 
+> **Lưu ý:** Luồng kiểm thử email chính hiện tại sử dụng **`MailTmHelper`** (REST API `mail.tm`, chi tiết tại `.agent/rules/utilities_guide.md §2.2`). `EmailVerificationHelper` (Gmail API) chỉ dùng bổ trợ khi cần kiểm tra hòm thư Gmail thật.
+
 ```typescript
-// BẮT BUỘC set timeout tối thiểu 90s cho Gmail API:
+// Khi sử dụng EmailVerificationHelper (static methods — bắt buộc đặt timeout tối thiểu 90s):
 test.setTimeout(90_000);
 
-import { EmailVerificationHelper } from '../../utils/email-verification.helper';
-const emailHelper = new EmailVerificationHelper();
+import { EmailVerificationHelper } from '../../../utils/email-verification.helper';
 
 // Verify số tiền trong email hóa đơn:
-await emailHelper.verifyAmountInEmail(recipientEmail, expectedAmount);
+await EmailVerificationHelper.verifyAmountInEmail({
+  subject: 'プレミアム会員サービス登録完了のご連絡',
+  expectedAmounts: ['1800', '1980'],
+  contextLabel: 'Receipt-Amount',
+});
 
 // Verify text tùy chỉnh:
-await emailHelper.verifyTextInEmail(recipientEmail, 'ご購入ありがとう');
+await EmailVerificationHelper.verifyTextInEmail({
+  subject: 'プレミアム会員サービス登録完了のご連絡',
+  expectedTexts: ['ご購入ありがとう'],
+});
 ```
 
 ---

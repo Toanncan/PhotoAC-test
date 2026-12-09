@@ -78,7 +78,6 @@ export const test = base.extend<PageFixtures>({
 
     // Categorization
     await allure.layer('e2e');
-    await allure.tag('ui');
 
     // Environment parameters (visible in Allure report sidebar)
     await allure.parameter('Environment', envConfig.env);

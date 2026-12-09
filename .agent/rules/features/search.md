@@ -1,5 +1,6 @@
 ---
 trigger: model_decision
+description: Feature Catalog Search & Filters cho Photo-AC & Illust-AC (Feature Parity Matrix, QuickView vs Detail behavior, Group Sites Modal, Search Limit Modal).
 ---
 
 # Feature Catalog: Search & Filters — Photo-AC & Illust-AC

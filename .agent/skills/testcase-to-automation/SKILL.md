@@ -4,7 +4,17 @@ description: Chuyển đổi bộ Test Case (docs/testcases/*.md) kết hợp t�
 ---
 
 # MỤC TIÊU
-Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9 cột) thành mã nguồn kiểm thử tự động **Playwright TypeScript** trên **Desktop** sạch, không gây hồi quy (Zero Regression), đồng bộ 100% với kiến trúc chuẩn của dự án `Illust-AC` & `Photo-AC` và chạy Pass trên các trình duyệt cấu hình trong project.
+Biến bộ Test Case đã duyệt (`<site>/docs/testcases/*-testcases.md` — bảng 9 cột) thành mã nguồn kiểm thử tự động **Playwright TypeScript** trên **Desktop (`1920x1080`)** sạch, không gây hồi quy (Zero Regression), đồng bộ 100% với kiến trúc chuẩn của dự án `Illust-AC` & `Photo-AC`, chạy Pass đa trình duyệt và tự sửa lỗi (Rule E3 Auto-Heal).
+
+## Input Cần Thu Thập
+| Input | Nguồn / Ví dụ | Bắt buộc |
+|---|---|---|
+| **File Test Cases** | `<site>/docs/testcases/*-testcases.md` (hoặc file MD/JSON/URL user cung cấp) | Có |
+| **File Spec tham chiếu** | `<site>/docs/specs/*-spec.md` (nếu có) | Khuyến khích |
+| **Site & Role mục tiêu** | `Photo-AC` (`photo-ac/`) hoặc `Illust-AC` (`illust-ac/`); `Guest` / `Free User` / `Premium` / `Creator` | Có |
+| **URL / Môi trường** | Staging hoặc Production (mặc định đọc từ `envConfig` / `playwright.config.ts`) | Tùy chọn |
+
+*(Nếu thiếu thông tin bắt buộc, hỏi user trước khi bắt đầu. Khuyến nghị tạo artifact `task.md` theo dõi tiến độ các bước và danh sách TC `Auto: Yes` vs bỏ qua.)*
 
 ---
 
@@ -29,7 +39,7 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9
 
 ## 2. Kiểm tra Feature Catalog, Code Hiện Có & Xử lý Xung đột File Cũ (Blast Radius Audit)
 - **Kiểm tra Feature Catalog (`.agent/rules/features/`):**
-  - Nếu có file catalog tương ứng (`search.md`, `download.md`, `creator.md`, `auth.md`), đọc để nắm quy tắc đặc thù của feature.
+  - Nếu có file catalog tương ứng (`search.md`, `download.md`, `premium.md`, `creator.md`, `auth.md`), đọc để nắm quy tắc đặc thù của feature.
   - **Nếu CHƯA có file feature trong `.agent/rules/features/`:** Lấy file Spec (`docs/specs/*.md`) và DOM thực tế trên trình duyệt làm chuẩn duy nhất; sau khi hoàn tất có thể đề xuất tạo catalog mới từ `.agent/rules/features/_TEMPLATE.md`.
 - **Quét mã nguồn hiện có để tái sử dụng & bảo toàn tương thích:**
   - Kiểm tra các `Page Object` đã tồn tại trong `src/pages/`, các fixtures trong `src/fixtures/base.fixture.ts`, và các utilities trong `src/utils/` (`helpers.ts`, `test-data.ts`, `pdf.utils.ts`, `mail-tm.helper.ts`, `email-verification.helper.ts`).
@@ -44,7 +54,8 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9
 ## 3. Xác minh DOM thực tế trước khi code (Zero Guessing)
 - Đối chiếu các selector gợi ý trong Spec (Mục 3 & Mục 5) với Page Object hiện có.
 - Nếu thiếu selector hoặc cần kiểm chứng phần tử mới/trạng thái động, **bắt buộc dùng Playwright MCP** (`browser_navigate` ➔ `browser_resize(1920, 1080)` ➔ `browser_snapshot`) để xác minh locator trực tiếp trên DOM thực tế.
-- **Thứ tự ưu tiên Locator:** `getByRole` > `getByLabel` > `getByPlaceholder` > `getByText` > `getByTestId` > `css`. Nghiêm cấm dynamic class hash hoặc positional XPath (`//div[3]/...`).
+- **Thứ tự ưu tiên Locator:** `getByRole` > `getByLabel` > `getByPlaceholder` > `getByText` > `getByTestId` > `css`. Nghiêm cấm dynamic class hash hoặc positional XPath (`//div[3]/...`). Ghi nhận bảng **Locator Collection** (Page, Element, Action, Primary Locator, Verified).
+- **An toàn thao tác & Cổng chặn:** Nếu gặp Login / HTTP Basic Auth / CAPTCHA, dừng lại thông báo user xử lý thủ công; không đọc/sửa/xóa `.auth/*.json` và không tạo/xóa dữ liệu thật trên Production.
 
 ## 4. Triển khai Page Object & Test Spec theo Chuẩn Dự Án
 
@@ -74,7 +85,7 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9
   - **Download (Photo-AC):** Chỉ tương tác/tải tác phẩm của creator **`ACworks`** (`ID: 1651238`, `/profile/43626`), cấm tải ảnh của creator khác.
   - **Search Guest/Free:** Mock `**/ajax/public/is_enable_search` (`search_zancnt: 4`) trong `beforeEach` ở các test search/filter thông thường (trừ case test Limit Modal).
   - **PDF Receipts (`/user/receipts`):** Dùng `PdfUtils.saveAndAttach()`, `validatePdfStructure()`, `verifyContent()`.
-  - **Email / Đăng ký ảo:** Dùng `EmailVerificationHelper` (kèm `test.setTimeout(90_000)`) hoặc `MailTmHelper` bọc trong `try ... finally` (`deleteAccount()`, `dispose()`).
+  - **Email / Đăng ký ảo:** Luồng email chính dùng `MailTmHelper` (`new MailTmHelper()`, hiện có ở `photo-ac/src/utils/mail-tm.helper.ts`) bọc trong `try ... finally` (`deleteAccount()`, `dispose()`); `EmailVerificationHelper` (kèm `test.setTimeout(90_000)`) chỉ dùng phụ trợ khi cần kiểm tra Gmail thật.
   - **Staging HTTP Basic Auth:** Kiểm tra `playwright.config.ts` của project đích đã có `httpCredentials` cho Role đó chưa nếu chạy trên môi trường Staging có Basic Auth.
 - **Web-First Assertions & Evidence:**
   - Luôn đặt Web-First assertion (`await expect(locator.first()).toBeVisible()`) trước khi gọi `.count()`.
@@ -83,11 +94,17 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9
   - Nếu Test Case có ghi chú `Cleanup` (VD: upload tác phẩm mới), thực hiện xóa/dọn dữ liệu test ở bước cuối hoặc `afterEach`.
   - Cấm `test.only`, `page.waitForTimeout`, `console.log` debug, code comment thừa, URL query param bypass UI.
 
-## 5. Kiểm định Bắt buộc & Dọn dẹp (Verification & Cleanup)
-1. **Type Check:** Chạy `npx tsc --noEmit` tại thư mục site (`illust-ac/` hoặc `photo-ac/`), bắt buộc 0 lỗi.
-2. **Chạy Test Thực Tế (Desktop):**
-   - Chạy bộ `.spec.ts` vừa tạo/cập nhật trên cả project `chromium-*` và `firefox-*` tương ứng với Role (và `webkit-guest` nếu là test cho Guest).
-   - Nếu có sửa file Tier 1 hoặc Tier 2, chạy thêm regression các `.spec.ts` liên quan.
-3. **Cleanup & Báo cáo:**
-   - Xóa mọi file debug/tạm thời phát sinh; xác nhận workspace sạch.
-   - Báo cáo rõ: danh sách file đã tạo/sửa, số TC đã automate vs số TC bỏ qua (`Manual-Only` / `Blocked`), kết quả `tsc --noEmit` và kết quả chạy test thực tế trên từng browser project.
+## 5. Kiểm định Bắt buộc, Tự Sửa Lỗi (Rule E3) & Dọn dẹp
+1. **Type Check:** Chạy `npx tsc --noEmit` tại thư mục site (`illust-ac/` hoặc `photo-ac/`), bắt buộc **0 lỗi**.
+2. **Chạy Test Thực Tế (Desktop — Headed khi debug):**
+   - Chạy bộ `.spec.ts` vừa tạo/cập nhật trên cả project `chromium-*` và `firefox-*` tương ứng với Role (và `webkit-guest` nếu là test cho Guest): `npx playwright test <test_file> --project=<project_name> --headed`.
+   - **Rule E3 (Auto-Heal — CRITICAL):** Khi test FAIL, tự đọc error log ➔ phân tích nguyên nhân (Locator ➔ mở MCP snapshot sửa; Timing ➔ bổ sung Web-First wait; Cross-Browser trap ➔ áp dụng `.agent/rules/playwright_coding_standards.md §2`; Data conflict ➔ đổi data traceable) ➔ sửa code ➔ chạy lại (tối đa **3 vòng**, cấm hỏi user giữa chừng; chỉ dừng khi gặp business logic mâu thuẫn, cổng chặn Login/CAPTCHA/Basic Auth, hoặc hết 3 vòng vẫn fail).
+   - Xác minh độ ổn định (`--repeat-each=2 --retries=0`) và chạy thêm regression các `.spec.ts` phụ thuộc nếu có sửa file **Tier 1 / Tier 2**.
+3. **Quality Gate (17 Tiêu Chí), Cleanup & Báo cáo:**
+   - Rà soát nhanh theo Sign-off Checklist 17 tiêu chí trong `.agent/skills/code-review-guardian/SKILL.md`.
+   - Xóa mọi file debug/tạm thời phát sinh (bao gồm trong `.playwright-mcp/` nếu có), xác nhận không xóa `playwright-report/`, `test-results/`, `logs/`, `artifacts/`.
+   - Báo cáo rõ: danh sách file đã tạo/sửa, số TC đã automate (PASS/FAIL từng browser project) vs số TC bỏ qua (`Manual-Only` / `Blocked`), kết quả `npx tsc --noEmit`, bảng Locator Collection tham khảo và **`🧹 Cleanup Summary`**.
+
+### Mối Quan Hệ Với Skills Khác
+- Chưa có file Test Case, chỉ có URL / mô tả UI flow ➔ `/ui-flow-to-automation`
+- Cần rà soát code sâu theo 17 tiêu chí trước khi commit / merge ➔ `/code-review-guardian`

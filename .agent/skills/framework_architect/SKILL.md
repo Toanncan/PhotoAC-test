@@ -1,6 +1,6 @@
 ---
-name: Framework Architect
-description: Skill thiet ke va scaffold automation framework hoan chinh cho Playwright TypeScript — bao gom project structure, base classes, fixtures, config management, Allure reporting, va CI/CD integration.
+name: framework_architect
+description: Skill thiết kế và scaffold automation framework hoàn chỉnh cho Playwright TypeScript — bao gồm project structure phân vùng Role, base classes, fixtures, config management, Allure reporting và CI/CD integration.
 ---
 
 # Framework Architect (Playwright TypeScript)
@@ -278,9 +278,28 @@ Du lieu test ngoai:
 
 ---
 
-## Tham Chieu Rules
+## Quy Trình Triển Khai 7 Bước (Bắt Buộc Khi Scaffold Mới)
+
+1. **Bước 1 — Thu thập yêu cầu (CHECKPOINT — Chờ User xác nhận):** Hỏi rõ: Tên project (`playwright-automation`), URL ứng dụng (để trống cấu hình `.env` sau), phân vùng Multi-Role (`guest`, `free-user`, `premium`, `creator`), browsers (Chromium + Firefox, WebKit cho Guest nếu cần), Allure Report & GitHub Actions CI/CD, và tùy chọn tích hợp Local Test Portal (`test_runner_portal`). Tóm tắt cấu hình và chờ user duyệt trước khi tạo file.
+2. **Bước 2 — Scaffold Project Structure:** Tạo artifact `task.md` theo dõi 7 bước, dựng đúng cây thư mục chuẩn Role (không tạo `src/tests/e2e/`) cùng `package.json`, `playwright.config.ts` (`1920x1080`), `tsconfig.json`, `.env.example`, `.gitignore`, `README.md`.
+3. **Bước 3 — Base Layer (100% Tiếng Anh):** Sinh `base.page.ts` (chỉ smart waits, không `test.step()`), `env.config.ts`, `test-data.ts` (`auto_<testName>_<timestamp>_<random>`), `helpers.ts` (`captureEvidenceWithUrl` kebab-case).
+4. **Bước 4 — Fixture Layer:** Sinh `auth.fixture.ts` (tách `.auth/{role}.json` và `.auth/{role}-firefox.json`, Guest dùng `cookies: []`) và `base.fixture.ts` (re-export `{ test, expect }`).
+5. **Bước 5 — Example Page & Spec:** Sinh `login.page.ts` (100% Tiếng Anh, không `expect()` nghiệp vụ / không `test.step()`) và `src/tests/auth/login.spec.ts` (import từ `base.fixture`, tiêu đề `TC-AUTH-GUEST-001: ...` sạch `@tag`, `test.step()` Tiếng Việt).
+6. **Bước 6 — Reporting & CI/CD:** Cấu hình `reporter: [['html'], ['allure-playwright']]`, script `report:allure` và `.github/workflows/playwright.yml` (chạy `npx tsc --noEmit`, headless test, upload artifacts).
+7. **Bước 7 — Quality Gate & Bàn giao:** Chạy `npm install && npx playwright install && npx tsc --noEmit && npx playwright test --list`, chạy kiểm thử example test, rà soát theo `.agent/skills/code-review-guardian/SKILL.md`, cập nhật `task.md` và xuất **`🧹 Cleanup Summary`**.
+
+> **Tình huống đặc biệt:** Nếu user muốn chuẩn hóa framework cũ ➔ đọc cấu trúc hiện tại, đánh giá Blast Radius và đề xuất migration plan từng phần; nếu cần Local Test Portal ➔ kết hợp `/test_runner_portal`.
+
+---
+
+## Tham Chieu Rules & Liên Kết Skills
 
 Agent PHAI tuan thu:
 - `.agent/rules/automation_rules.md` — Quy chuẩn cốt lõi (Core Invariants) toàn dự án
 - `.agent/rules/playwright_coding_standards.md` — Quy chuẩn lập trình Playwright, Locator, Cross-Browser & Cross-Role Parity (tự động nạp với `**/*.ts`)
 - `.agent/skills/code-review-guardian/SKILL.md` — Quy chuẩn Code Review, Blast Radius & Sign-off Checklist 17 tiêu chí
+
+**Bước tiếp theo sau khi scaffold:**
+- Viết automation từ Test Case ➔ `/testcase-to-automation`
+- Viết automation trực tiếp từ UI flow ➔ `/ui-flow-to-automation`
+- Review chất lượng framework trước khi commit ➔ `/code-review-guardian`

@@ -1,5 +1,6 @@
 ---
 trigger: model_decision
+description: Feature Catalog Creator cho Photo-AC & Illust-AC (Creator Ranking, Upload tác phẩm, Danh sách/Quản lý tác phẩm, Session Isolation cho Creator).
 ---
 
 # Feature Catalog: Creator Features — Photo-AC & Illust-AC
@@ -13,14 +14,13 @@ trigger: model_decision
 
 | Tính năng | Photo-AC | Illust-AC | Ghi chú |
 |---|:---:|:---:|---|
-| **Creator Ranking** | ✅ | ✅ | Page: `ranking.page.ts` / `ranking.spec.ts` |
-| **Upload tác phẩm** | ✅ | ✅ | Page: `upload.page.ts` / `upload.spec.ts` (Chỉ Creator role) |
-| **Tìm kiếm tác phẩm (Search)** | ✅ | ✅ | Page: `upload.page.ts` / `upload.spec.ts` (`/creator/list?pl_q=...`) |
-| **Chỉnh sửa tác phẩm (Edit)** | ✅ | ✅ | Page: `upload.page.ts` / `upload.spec.ts` (`/creator/dataedit/[id]`) |
-| **Xóa tác phẩm (Delete)** | ✅ | ✅ | Page: `upload.page.ts` / `upload.spec.ts` (`#confirm-dialog`) |
-| **Quản lý portfolio** | ✅ | ✅ | `/creator/list` hoặc tương đương |
+| **Creator Ranking** | ✅ | ✅ | Page: `ranking.page.ts` / Spec: `ranking.spec.ts` |
+| **Upload tác phẩm mới** | ✅ | ✅ | Page: `upload.page.ts` / Spec: `upload.spec.ts` (Illust-AC: `/creator/upload.php`) |
+| **Danh sách & Tìm kiếm tác phẩm** | ✅ | ✅ | Photo-AC: `photo-list.page.ts` (`/creator/list`); Illust-AC: `illust-list.page.ts` (`/creator/upload_lst.php`) |
+| **Chỉnh sửa tác phẩm (Edit)** | ✅ | ✅ | Điều hướng từ trang List: Photo-AC `/creator/dataedit/[id]`; Illust-AC `/creator/upload.php?mode=read&no=[id]` |
+| **Xóa tác phẩm (Delete)** | ✅ | ✅ | Thao tác từ trang List (`photo-list.page.ts` / `illust-list.page.ts`) kèm modal xác nhận |
 | **Creator Dashboard** | ✅ | ✅ | Thống kê lượt xem / tải |
-| **AI-generated label** | ✅ | ✅ | Đánh dấu ảnh do AI tạo khi upload |
+| **AI-generated label** | ✅ | ✅ | Đánh dấu tác phẩm do AI tạo khi upload |
 
 ---
 

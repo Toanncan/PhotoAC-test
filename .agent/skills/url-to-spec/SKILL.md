@@ -4,14 +4,28 @@ description: Truy cập một URL cụ thể bằng Browser Subagent hoặc Play
 ---
 
 # MỤC TIÊU
-Phân tích chính xác chức năng tại URL được cung cấp trên trình duyệt thực tế và xuất ra file tài liệu đặc tả chức năng (Functional Spec) định dạng Markdown hoàn chỉnh, bám sát thực tế hệ thống, phục vụ trực tiếp cho việc phát triển, viết Test Case và QA Automation.
+Phân tích chính xác chức năng tại URL được cung cấp trên trình duyệt thực tế (Desktop `1920x1080`) và xuất ra file tài liệu đặc tả chức năng (**Functional Specification**) định dạng Markdown hoàn chỉnh tại `<site>/docs/specs/`, bám sát thực tế hệ thống, phục vụ trực tiếp cho việc phát triển, viết Test Case (`/spec-to-testcase`) và QA Automation.
+
+> **Phân biệt phạm vi với `/requirements_analyzer`:**
+> - Dùng **`/url-to-spec`** khi đầu vào là **URL màn hình đang chạy** cần khảo sát trực tiếp trên trình duyệt để viết Functional Spec.
+> - Dùng **`/requirements_analyzer`** khi đầu vào là **Jira ticket / file `.doc`/`.md` / mockup**.
+
+## Input Cần Thu Thập
+| # | Input | Bắt buộc | Ví dụ |
+|---|---|---|---|
+| 1 | **URL cần khảo sát** | Có | `https://www.ac-illust.com/creator/upload.php` |
+| 2 | **Site & User Role** | Có | `Illust-AC` (`illust-ac/`) hoặc `Photo-AC` (`photo-ac/`); `Guest` / `Free User` / `Premium User` / `Creator` |
+| 3 | **Môi trường** | Khuyến khích | `Staging` hay `Production` (để áp dụng ranh giới an toàn tương tác) |
+| 4 | **Phạm vi khảo sát** | Tùy chọn | 1 màn hình (Screen Spec) hay luồng dài ≥ 3 màn hình (Flow Spec `*-e2e-spec.md`); mặc định Desktop `1920x1080` |
+
+*(Nếu thiếu URL hoặc chưa rõ Role cần khảo sát, hỏi người dùng trước khi bắt đầu.)*
 
 ---
 
 # QUY TRÌNH THỰC HIỆN (BẮT BUỘC)
 
 ## 0. Kiểm tra Feature Catalog trước khi khảo sát
-- Kiểm tra xem trong `.agent/rules/features/` đã có file catalog của tính năng tương ứng chưa (VD: `search.md`, `download.md`, `creator.md`, `auth.md`).
+- Kiểm tra xem trong `.agent/rules/features/` đã có file catalog của tính năng tương ứng chưa (VD: `search.md`, `download.md`, `premium.md`, `creator.md`, `auth.md`).
   - **Nếu ĐÃ CÓ:** Đọc nhanh để nắm bối cảnh khác biệt giữa `Photo-AC` vs `Illust-AC`, Behavior Matrix theo Role và các màn hình liên kết (VD: màn hình tạo dữ liệu liên kết với màn hình danh sách để kiểm tra/dọn dẹp). Nếu thực tế trên trình duyệt khác với catalog cũ (như tính năng tạm khóa), ghi chú rõ trong Spec.
   - **Nếu CHƯA CÓ (tính năng mới hoàn toàn):** Không dừng lại và không suy diễn; coi **giao diện thực tế trên trình duyệt tại URL đang khảo sát là nguồn sự thật duy nhất (Single Source of Truth)**. Sau khi xuất file Spec xong, có thể đề xuất người dùng tạo file `.agent/rules/features/<ten-feature>.md` từ `_TEMPLATE.md` (chỉ điền phần đã kiểm chứng thực tế, để `"Cần verify"` cho site/role chưa khảo sát).
 
@@ -58,7 +72,11 @@ Phân tích chính xác chức năng tại URL được cung cấp trên trình 
   - Flow Spec (chỉ dùng cho Mức 2, ≥ 3 màn hình): `<site>/docs/specs/<ten-luong>-e2e-spec.md` ngay trong `docs/specs/` (không tạo thư mục `e2e/`).
 - **Chống ghi đè khi khảo sát đa vai trò:** Nếu file spec đích đã tồn tại (do đã khảo sát một Role khác trước đó), **bắt buộc đọc file hiện có trước** để cập nhật/bổ sung phần khác biệt vào bảng **Behavior Matrix theo Role** thay vì ghi đè làm mất dữ liệu cũ.
 - **Dọn dẹp file tạm:** Không để sót file trung gian ở thư mục gốc dự án; mọi file tạm (kể cả file test upload tạm trong `.playwright-mcp/`) **bắt buộc xóa ngay sau khi hoàn tất**.
-- Trong câu trả lời cho người dùng, gắn link trỏ tới file đã tạo và tóm tắt ngắn gọn các điểm nổi bật hoặc các mục `[Assumption / Cần xác nhận với PO/Dev]`.
+- Trong câu trả lời cho người dùng, gắn link trỏ tới file đã tạo, tóm tắt ngắn gọn các điểm nổi bật & danh sách `[Assumption / Cần xác nhận với PO/Dev]`, đề xuất tạo Feature Catalog nếu là tính năng mới, và xuất **`🧹 Cleanup Summary`**.
+
+### Mối Quan Hệ Với Skills Khác
+- Sinh bộ Test Case chuẩn bảng 9 cột từ file Spec vừa tạo ➔ `/spec-to-testcase`
+- Automate trực tiếp UI flow không qua bước viết Test Case ➔ `/ui-flow-to-automation`
 
 ---
 

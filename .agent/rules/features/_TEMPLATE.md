@@ -1,5 +1,6 @@
 ---
 trigger: model_decision
+description: Template chuẩn để tạo Feature Catalog mới cho Photo-AC & Illust-AC (Feature Parity Matrix, Behavior Matrix theo Role, URL Patterns, Utilities).
 ---
 
 # Feature Catalog: [TÊN FEATURE] — Photo-AC & Illust-AC
@@ -42,7 +43,7 @@ trigger: model_decision
 
 ```typescript
 // Liệt kê utility nào phải dùng cho feature này:
-// VD: PdfUtils, EmailVerificationHelper, test-data.ts
+// VD: MailTmHelper, PdfUtils, test-data.ts
 ```
 
 ---

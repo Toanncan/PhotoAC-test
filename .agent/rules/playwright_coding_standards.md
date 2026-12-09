@@ -69,18 +69,18 @@ Chỉ khác nhau ở điểm nghiệp vụ phân quyền cốt lõi (vẫn giữ
 
 - **Ad-Blocker Safety:** Test của **Guest** và **Free User** bắt buộc gọi `await enableAdBlocker(page);` trong `beforeEach` để chặn Google Vignette Ads.
 - **Test Data:** Không hardcode dữ liệu định danh; bắt buộc dùng `src/utils/test-data.ts` (format `auto_[tenTest]_[timestamp]_[random]`).
-- **Fake Email (`MailTmHelper`):** Mọi kịch bản dùng `MailTmHelper` bắt buộc bọc trong `try ... finally` để luôn gọi `await mailHelper.deleteAccount(); await mailHelper.dispose();`.
-- **PDF Receipts (`/user/receipts`):** Bắt buộc xác minh bằng `PdfUtils.saveAndAttach()`, `validatePdfStructure()` và `verifyContent()`.
-- **Gmail API (`/payments`):** Mọi test gọi `EmailVerificationHelper` bắt buộc đặt `test.setTimeout(90_000)`.
-- **Tái sử dụng Utilities:** Bắt buộc dùng lại `helpers.ts`, `test-data.ts`, `pdf.utils.ts`, `mail-tm.helper.ts`, `email-verification.helper.ts` (chi tiết xem `.agent/rules/utilities_guide.md`).
+- **Fake Email (`MailTmHelper` — Luồng Email Chính):** Mọi kịch bản dùng `MailTmHelper` (hiện có tại `photo-ac/src/utils/mail-tm.helper.ts`) bắt buộc khởi tạo instance (`new MailTmHelper()`) và bọc trong `try ... finally` để luôn gọi `await mailHelper.deleteAccount(); await mailHelper.dispose();`.
+- **PDF Receipts (`/user/receipts`):** Bắt buộc xác minh bằng `PdfUtils.saveAndAttach()`, `validatePdfStructure()` *(synchronous)* và `verifyContent()`.
+- **Gmail API (`EmailVerificationHelper` — Phụ Trợ):** Chỉ dùng khi cần kiểm tra Gmail thật; mọi test gọi `EmailVerificationHelper` bắt buộc đặt `test.setTimeout(90_000)`.
+- **Tái sử dụng Utilities:** Bắt buộc dùng lại `helpers.ts`, `test-data.ts`, `pdf.utils.ts`, `mail-tm.helper.ts` *(chính)*, `email-verification.helper.ts` *(phụ trợ)* — chi tiết API chuẩn xem `.agent/rules/utilities_guide.md`.
 
 ---
 
 ## 5. Blast Radius Guard (Bảo Vệ File Dùng Chung Khi Sửa Code)
 
-- **Tier 1 (CRITICAL — Hạn chế tối đa sửa):** `playwright.config.ts`, `src/fixtures/{base,auth}.fixture.ts`, `src/pages/common/base.page.ts`, `src/utils/{env.config,global-setup}.ts`, `tsconfig.json`, `package.json`.
+- **Tier 1 (CRITICAL — Hạn chế tối đa sửa):** `playwright.config.ts`, `src/fixtures/{base,auth}.fixture.ts`, `src/pages/common/base.page.ts`, `src/utils/{env.config,global-setup}.ts`, `tsconfig.json`, `package.json`, `.github/workflows/*.yml`, `dashboard/server.js`.
   - Cấm đổi signature hàm đã có; chỉ mở rộng bằng `optional params` hoặc method mới (Open-Closed Principle). Phải chạy regression trên toàn bộ test projects (Chromium & Firefox).
-- **Tier 2 (HIGH):** `src/pages/common/{login,home,search-results,gmail}.page.ts`, `src/utils/{helpers,test-data,pdf.utils,mail-tm.helper,email-verification.helper}.ts`.
+- **Tier 2 (HIGH):** `src/pages/common/{login,home,search-results,gmail}.page.ts`, `src/utils/{helpers,test-data,pdf.utils,mail-tm.helper,email-verification.helper}.ts` *(lưu ý `mail-tm.helper.ts` hiện có ở `photo-ac/`)*.
   - Bắt buộc `grep` tìm toàn bộ callers trong `src/` trước khi sửa; cấm xóa/đổi tên locator đang dùng; chạy lại toàn bộ specs phụ thuộc.
 - **Tier 3 (LOCAL):** `src/pages/{downloader,creator}/**`, `src/tests/**`. Đảm bảo độc lập, `npx tsc --noEmit` 0 lỗi, pass trên cả Chromium & Firefox.
 - Khi cần review/audit đầy đủ theo **Sign-off Checklist 17 tiêu chí**, kích hoạt skill `.agent/skills/code-review-guardian/SKILL.md`.
