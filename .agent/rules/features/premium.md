@@ -1,11 +1,6 @@
----
-trigger: model_decision
-description: Feature Catalog Premium Subscription & Lifecycle cho Photo-AC & Illust-AC (Nâng cấp Cá nhân, Doanh nghiệp, No-Ads, Tạm nghỉ/Hủy gói và đồng bộ Profile/Receipts).
----
-
 # Feature Catalog: Premium Subscription & Lifecycle — Photo-AC & Illust-AC
 
-> Load rule này khi làm việc với bất kỳ task nào liên quan đến:
+> **On-Demand Feature Catalog:** Đọc tài liệu này khi làm việc với bất kỳ task nào liên quan đến:
 > Đăng ký / Nâng cấp gói Premium Cá nhân (`個人プラン`), Gói Doanh nghiệp (`法人プラン`), Tùy chọn Ẩn quảng cáo (`広告非表示オプション` / No-Ads), Tạm nghỉ (`休会制度`) và Hủy gói (`解約`).
 
 ---
@@ -60,7 +55,7 @@ description: Feature Catalog Premium Subscription & Lifecycle cho Photo-AC & Ill
   - `illust-ac/docs/specs/illust-ac-premium-noads-spec.md`
   - `illust-ac/docs/specs/illust-ac-premium-leave-spec.md`
 - **Utilities tái sử dụng:**
-  - **`MailTmHelper`** (`photo-ac/src/utils/mail-tm.helper.ts` — luồng email chính cho đăng ký tài khoản test mới, bọc `try ... finally` gọi `deleteAccount()` + `dispose()`).
+  - **`MailTmHelper`** (`photo-ac/src/utils/mail-tm.helper.ts` — luồng email chính cho đăng ký tài khoản test mới, bọc `try ... finally` gọi `deleteAccount()` + `dispose()`; *lưu ý: `illust-ac/src/utils/` hiện chưa có file này — cần đồng bộ/port sang `illust-ac/src/utils/mail-tm.helper.ts` trước khi chạy E2E đăng ký mới trên Illust-AC*).
   - **`PdfUtils`** (`src/utils/pdf.utils.ts` — đối soát hóa đơn PDF sau nâng cấp tại `/user/receipts`).
   - **`helpers.ts`** (`captureEvidenceWithUrl`, `enableAdBlocker`) và **`test-data.ts`**.
   - **`EmailVerificationHelper`** *(chỉ dùng phụ trợ nếu cần verify email trên hòm thư Gmail thật, kèm `test.setTimeout(90_000)`)*.

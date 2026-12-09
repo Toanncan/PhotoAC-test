@@ -1,10 +1,10 @@
 ---
 name: spec-to-testcase
-description: Đọc tài liệu đặc tả chức năng (Functional Spec tại docs/specs/) hoặc Requirements/Jira, áp dụng kỹ thuật thiết kế kiểm thử (EP, BVA, Decision Table, State Transition, Role Matrix, Cross-Role Parity) theo chế độ Quick (mặc định) hoặc Interactive RBT (Q&A + Risk) và xuất file Test Case bảng 9 cột chuẩn Markdown tại docs/testcases/.
+description: Chuyển Functional Spec (docs/specs/) hoặc Requirements/Jira thành file Test Case bảng 9 cột chuẩn Markdown (docs/testcases/) theo chế độ Quick (mặc định) hoặc Interactive RBT (Q&A + Risk).
 ---
 
 # MỤC TIÊU
-Chuyển đổi tài liệu đặc tả chức năng (`<site>/docs/specs/*.md`) hoặc tài liệu Requirements (kể cả kết quả từ `/requirements_analyzer`) thành bộ Test Case tinh gọn, đầy đủ, không dư thừa theo đúng cấu trúc **bảng 9 cột** chuẩn của dự án, đảm bảo truy vết 100% với Acceptance Criteria, đồng bộ đa vai trò (Cross-Role Parity), không tự bịa hành vi chưa xác minh và sẵn sàng chuyển đổi trực tiếp sang Playwright Automation (`/testcase-to-automation`).
+Chuyển đổi tài liệu đặc tả chức năng (`docs/specs/*.md`) hoặc tài liệu Requirements (kể cả kết quả từ `/requirements-analyzer`) thành bộ Test Case tinh gọn, đầy đủ, không dư thừa theo đúng cấu trúc **bảng 9 cột** chuẩn, đảm bảo truy vết 100% với Acceptance Criteria, đồng bộ đa vai trò (Cross-Role Parity), không tự bịa hành vi chưa xác minh và sẵn sàng chuyển đổi trực tiếp sang Playwright Automation (`/testcase-to-automation`).
 
 ---
 
@@ -22,27 +22,28 @@ Chuyển đổi tài liệu đặc tả chức năng (`<site>/docs/specs/*.md`) 
 # QUY TRÌNH THỰC HIỆN (BẮT BUỘC)
 
 ## 1. Đọc, Chuẩn hóa & Đồng bộ Đa vai trò (Input & Cross-Role Parity)
-- Đọc toàn bộ file Spec được chỉ định (mặc định tìm trong `<site>/docs/specs/` — VD: `illust-ac/docs/specs/`, `photo-ac/docs/specs/`). Tách riêng theo từng Site vì UI/nghiệp vụ 2 site khác nhau.
+- Đọc `.agent/rules/project_profile.md` (nếu có) để nắm đường dẫn `docs/specs/` & `docs/testcases/`, danh sách Site/Role, bộ dữ liệu baseline (`§3`) và lưu ý ngôn ngữ UI đặc thù.
+- Đọc toàn bộ file Spec được chỉ định (nếu là Monorepo nhiều site, tách riêng theo từng Site vì UI/nghiệp vụ có thể khác nhau).
 - **Đường dẫn chuẩn duy nhất (Không tạo thư mục `e2e/`):**
-  - Screen Test Case: `<site>/docs/testcases/<ten-file-spec-bo-duoi-spec>-testcases.md` (VD: `illust-ac/docs/testcases/illust-ac-creator-upload-testcases.md`).
-  - Flow Test Case (chỉ khi có Flow Spec Mức 2 ≥ 3 màn hình): `<site>/docs/testcases/<ten-luong>-e2e-testcases.md` ngay trong `docs/testcases/`.
+  - Screen Test Case: `<docs-dir>/testcases/<ten-file-spec-bo-duoi-spec>-testcases.md`
+  - Flow Test Case (chỉ khi có Flow Spec Mức 2 ≥ 3 màn hình): `<docs-dir>/testcases/<ten-luong>-e2e-testcases.md` ngay trong `docs/testcases/`.
   - Nếu file đích đã tồn tại, **bắt buộc đọc file hiện có trước** để đánh tiếp số thứ tự `TC-[MODULE]-[ROLE]-[001]` và cập nhật bảng tổng hợp/ma trận AC/danh sách Clarification, tuyệt đối không ghi đè làm mất test case cũ.
 - **Xử lý kịch bản liên kết nhiều màn hình (Cross-Screen E2E — Screen-First):**
   - *Mức 1 (2 màn hình liên kết trong cùng module):* Đọc thêm Screen Spec liên quan để bổ sung trực tiếp 3–5 Test Case **Cross-Screen / Data Continuity** (tạo/sửa ở màn hình A ➔ xác minh dữ liệu/trạng thái tại màn hình B ➔ dọn dẹp) ngay vào bộ Test Case hiện có, không sinh thêm file mới.
   - *Mức 2 (≥ 3 màn hình / nhiều module):* Đọc `*-e2e-spec.md` (hoặc các Screen Spec thành phần) để sinh bộ Test Case E2E (`TC-E2E-[ROLE]-001...`) chỉ tập trung vào tính toàn vẹn dữ liệu, chuyển tiếp trạng thái và phân quyền xuyên luồng — tuyệt đối không lặp lại các case validation đơn màn hình.
 - **Giao thức Đồng bộ hóa Đa vai trò (Cross-Role Parity — Master Role + Delta):**
-  Khi tính năng phục vụ nhiều Role (VD: `Guest`, `Free User`, `Premium User`):
+  Khi tính năng phục vụ nhiều Role (theo `project_profile.md §2` hoặc bảng Role trong Spec):
   1. **Phân định 2 nhóm kịch bản rõ ràng:**
-     - *Nhóm Luồng Chức năng Chung (Common Flows):* Các luồng UI dùng chung giữa các Role (nhập từ khóa, bộ lọc toolbar, phân trang mặc định...).
-     - *Nhóm Luồng Phân hóa (Divergent Flows):* Các điểm khác biệt theo phân quyền dựa trên bảng `Behavior Matrix theo Role` trong Spec (VD: chặn Sort Popular, Limit Modal, Quickview vs Detail, hiển thị 210 ảnh/trang...).
-  2. **Cố định Bộ dữ liệu chung (Shared Test Data Baseline):** Các luồng chung phải sử dụng thống nhất 1 bộ từ khóa/dữ liệu chuẩn giữa các Role (VD: `学生`, `猫`, `flower`, `sky`, `ビジネス`, `オフィス`), tránh tình trạng Role này dùng tiếng Anh, Role kia dùng tiếng Nhật.
+     - *Nhóm Luồng Chức năng Chung (Common Flows):* Các luồng UI dùng chung giữa các Role.
+     - *Nhóm Luồng Phân hóa (Divergent Flows):* Các điểm khác biệt theo phân quyền dựa trên bảng `Behavior Matrix theo Role` trong Spec và `project_profile.md §3`.
+  2. **Cố định Bộ dữ liệu chung (Shared Test Data Baseline):** Các luồng chung phải sử dụng thống nhất 1 bộ dữ liệu chuẩn (ưu tiên đọc từ `.agent/rules/project_profile.md §3`), tránh tình trạng Role này dùng ngôn ngữ/dữ liệu khác Role kia.
   3. **Kế thừa đồng bộ khi sinh cho Role tiếp theo:** Nếu đã có bộ Test Case của 1 Role trước đó (Master Role), **bắt buộc đọc bộ Test Case của Role gốc trước**. Với toàn bộ các case thuộc *Nhóm Common Flows*, giữ nguyên **100%** `Test data`, cấu trúc/thứ tự `Step` và điều kiện kiểm chứng cốt lõi ở `Expected` (chỉ đổi `Test Case ID`, `[Role]` ở `Title`, và `Precondition` đăng nhập Role mới). Không chèn tên Role vào mô tả bước chung.
-- Trích xuất toàn bộ các mục được đánh dấu `[Assumption / Cần xác nhận với PO/Dev]` trong Spec (hoặc mã `AMB-XX` từ `/requirements_analyzer`) để đưa vào mục **Danh sách điểm cần làm rõ (`[CL-xx]`)** và ghi chú vào cột `Note` của các Test Case bị ảnh hưởng.
+- Trích xuất toàn bộ các mục được đánh dấu `[Assumption / Cần xác nhận với PO/Dev]` trong Spec (hoặc mã `AMB-XX` từ `/requirements-analyzer`) để đưa vào mục **Danh sách điểm cần làm rõ (`[CL-xx]`)** và ghi chú vào cột `Note` của các Test Case bị ảnh hưởng.
 
 ## 2. Ánh xạ kỹ thuật thiết kế kiểm thử (Tinh gọn, Đủ phủ, Không sinh rác)
 Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đến biên/ngoại lệ:
 - **Từ Mục 1 (Overview, URL Route & Role Matrix):**
-  - *Direct URL Access & Phân quyền:* Kiểm tra truy cập trực tiếp URL bởi đúng Role được phép và Role không có quyền (VD: Guest hoặc Downloader truy cập `/creator/upload.php`, `/user/receipts`).
+  - *Direct URL Access & Phân quyền:* Kiểm tra truy cập trực tiếp URL bởi đúng Role được phép và Role không có quyền.
   - *Query Parameters:* Kiểm tra truy cập qua URL Route / Query Params (giá trị hợp lệ, rỗng, không tồn tại) đối với các màn hình Search/Filter/Pagination.
 - **Từ Mục 2 (User Flow & UI States):**
   - *Happy Path:* Luồng thao tác chuẩn từ đầu đến cuối (E2E). Với các flow tạo/sửa/xóa/thanh toán, ghi rõ `Môi trường Test/Staging` ở `Precondition` và ghi chú `Cleanup` (cách dọn dữ liệu test sau khi chạy) ở cột `Note`.
@@ -51,13 +52,13 @@ Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đ�
 - **Từ Mục 3 (UI & Field Specifications):**
   - Áp dụng **Phân vùng tương đương (EP)** và **Phân tích giá trị biên (BVA)** dựa trên các ràng buộc thực tế (`required`, `minlength`, `maxlength`, số lượng item min/max, `min`, `max`, `pattern`, `accept` định dạng/dung lượng file).
   - Kiểm tra các trường/nút động: thêm/xóa dòng (`Add/Remove row`), xóa lẻ item/tag chip, bỏ chọn/đổi file, hiển thị có điều kiện (`Conditional field`), bộ đếm ký tự realtime.
-  - **Dữ liệu đặc thù tiếng Nhật / đa ngôn ngữ (Áp dụng có chọn lọc theo đúng tính chất trường — KHÔNG nhồi máy móc vào mọi trường):**
-    - *Bộ gõ IME (`Enter` xác nhận Kanji/Hiragana):* Chỉ tạo TC cho các ô nhập bắt sự kiện `Enter` (như Tag Editor, Search box).
-    - *Khoảng trắng full-width (`\u3000`) / chuỗi toàn khoảng trắng:* Chỉ áp dụng cho ô Search hoặc các trường text bắt buộc/tạo tag.
+  - **Dữ liệu đặc thù ngôn ngữ / đa ngôn ngữ (Áp dụng có chọn lọc theo `project_profile.md §3` và tính chất trường — KHÔNG nhồi máy móc vào mọi trường):**
+    - *Bộ gõ IME (`Enter` xác nhận bộ gõ):* Chỉ tạo TC cho các ô nhập bắt sự kiện `Enter` (như Tag Editor, Search box) khi ứng dụng hỗ trợ CJK/IME.
+    - *Khoảng trắng toàn chuỗi / full-width (`\u3000` nếu CJK):* Chỉ áp dụng cho ô Search hoặc các trường text bắt buộc/tạo tag.
     - *Giá trị trùng lặp (Duplicate):* Chỉ áp dụng cho trường danh sách không cho phép trùng (như Tag).
     - *Emoji / HTML tag (`<script>`) / Số full-width:* Chỉ gom **1 TC đại diện** cho các form lưu trữ dữ liệu vào DB và render lại lên UI (hoặc trường nhập số); không tách riêng từng field.
 - **Từ Mục 4 (Business Rules) & Negative / Resilience chọn lọc:**
-  - *Thứ tự ưu tiên Validation & Tổ hợp (Decision Table):* Kiểm tra bỏ trống toàn bộ, thiếu từng trường bắt buộc độc lập, và thứ tự validate trước–sau (VD: validate metadata trước rồi mới validate file upload).
+  - *Thứ tự ưu tiên Validation & Tổ hợp (Decision Table):* Kiểm tra bỏ trống toàn bộ, thiếu từng trường bắt buộc độc lập, và thứ tự validate trước–sau.
   - *Điều kiện ẩn/hiện, bật/tắt, loại trừ lẫn nhau (`Mutual exclusion`), nút Reset/Clear.*
   - *Logic Sort, Filter, Pagination, Countdown, Download/Export, Navigation (`target="_blank"` vs cùng tab).*
   - *Negative / Resilience (High ROI cho form tạo/sửa/thanh toán):*
@@ -74,7 +75,7 @@ Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đ�
 - Kiểm tra chéo đảm bảo số liệu trong bảng tổng hợp khớp **100%** với tổng số dòng trong bảng Test Case.
 
 ### Mối Quan Hệ Với Skills Khác
-- Phân tích Jira ticket / `.doc` / Mockup trước đó ➔ `/requirements_analyzer`
+- Phân tích Jira ticket / `.doc` / Mockup trước đó ➔ `/requirements-analyzer`
 - Khảo sát URL thực tế để tạo Functional Spec trước đó ➔ `/url-to-spec`
 - Chuyển các case `Auto: Yes` sang Playwright TypeScript ➔ `/testcase-to-automation`
 
@@ -83,14 +84,14 @@ Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đ�
 # NGUYÊN TẮC VIẾT TEST CASE & ĐỊNH DẠNG BẢNG 9 CỘT
 
 1. **Giữ nguyên văn bản UI gốc & Không tự bịa text chưa có trong Spec:**
-   - Mọi tên nút, label, placeholder, option và thông báo lỗi có trong Spec phải giữ nguyên ký tự gốc (ví dụ tiếng Nhật) trong cột `Step` và `Expected`.
+   - Mọi tên nút, label, placeholder, option và thông báo lỗi có trong Spec phải giữ nguyên ký tự gốc trong cột `Step` và `Expected`.
    - Nếu kịch bản thuộc mục `[Assumption]` hoặc Spec chưa ghi nhận câu thông báo lỗi cụ thể, **tuyệt đối không tự bịa text lỗi gốc**; chỉ mô tả hành vi mong đợi kèm nhãn `[Assumption - Cần đối chiếu text thực tế]` ở cột `Expected` và `Note`.
-2. **Dữ liệu test cụ thể (Concrete Test Data):** Không viết chung chung *"Nhập dữ liệu hợp lệ/không hợp lệ"*; phải ghi rõ giá trị cụ thể vào cột `Test data` (VD: `タイトル: "桜のイラスト" (6 ký tự)` hoặc `File test.gif (không thuộc accept=image/jpeg)`). Nếu case không cần input dữ liệu, ghi `-`.
+2. **Dữ liệu test cụ thể (Concrete Test Data):** Không viết chung chung *"Nhập dữ liệu hợp lệ/không hợp lệ"*; phải ghi rõ giá trị cụ thể vào cột `Test data`. Nếu case không cần input dữ liệu, ghi `-`.
 3. **Đơn mục tiêu (Atomic):** Mỗi Test Case kiểm tra một điều kiện/hành vi độc lập (trừ TC kiểm tra UI Initial State + options tĩnh được phép gom chung).
 4. **Quy tắc điền từng cột trong bảng 9 cột:**
-   - `Test Case ID`: Dùng chuẩn đồng nhất với QA Automation **`TC-[MODULE]-[ROLE]-[001]`** (VD: `TC-UPLOAD-CREATOR-001`, `TC-SEARCH-GUEST-001`) tăng dần liên tục `001`, `002`... theo từng Role.
-   - `Title`: Tiêu đề ngắn gọn, bắt đầu bằng `[Role]` + hành vi kiểm thử (VD: `[Creator] Đăng tải tác phẩm mới thành công với file JPEG hợp lệ`).
-   - `System`: Tên hệ thống/site lấy từ mục `Site` trong Spec (VD: `Illust-AC`, `Photo-AC`).
+   - `Test Case ID`: Dùng chuẩn đồng nhất với QA Automation **`TC-[MODULE]-[ROLE]-[001]`** tăng dần liên tục `001`, `002`... theo từng Role.
+   - `Title`: Tiêu đề ngắn gọn, bắt đầu bằng `[Role]` + hành vi kiểm thử.
+   - `System`: Tên hệ thống/site lấy từ mục `Site` trong Spec.
    - `Precondition`: Vai trò đăng nhập, URL khởi đầu, môi trường (nếu là action ghi dữ liệu thật cần ghi `Môi trường Test/Staging`), dữ liệu/trạng thái cần có trước khi test (ngăn cách bằng `<br>`).
    - `Test data`: Giá trị đầu vào cụ thể cho từng trường (ngăn cách bằng `<br>` nếu có nhiều trường).
    - `Step`: Các bước thực hiện đánh số `1.`, `2.`, `3.` ngăn cách bằng `<br>`.
@@ -118,7 +119,7 @@ Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đ�
 - **Tài liệu Spec tham chiếu:** `[<ten-file-spec>.md](../specs/<ten-file-spec>.md)`
 - **System / Site:** `<Tên hệ thống>`
 - **URL chức năng:** `<URL tham chiếu từ Spec>`
-- **User Role áp dụng:** `<VD: Guest, Free User, Premium User, Creator>`
+- **User Role áp dụng:** `<Danh sách Role>`
 - **Thống kê số lượng Test Case:**
   | Priority | Số lượng | Phạm vi chính |
   |---|---|---|
@@ -130,11 +131,11 @@ Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đ�
 ## 2. Ma trận truy vết Acceptance Criteria (AC Traceability)
 | Mã AC (từ Spec) | Mô tả ngắn gọn | Mã Test Case phủ (Test Case ID) |
 |---|---|---|
-| AC-01 | ... | TC-<MODULE>-CREATOR-001, TC-<MODULE>-CREATOR-002 |
+| AC-01 | ... | TC-<MODULE>-<ROLE>-001, TC-<MODULE>-<ROLE>-002 |
 
 ## 3. Danh sách điểm cần làm rõ (Clarification / Assumption List)
 *(Trích xuất từ các mục `[Assumption]` trong Spec — cần xác nhận với PO/Dev trước khi chốt kết quả Pass/Fail hoặc mở khóa Automation)*
-- **[CL-01]** `<Nội dung Assumption>` -> Ảnh hưởng tới: `TC-<MODULE>-CREATOR-xxx`
+- **[CL-01]** `<Nội dung Assumption>` -> Ảnh hưởng tới: `TC-<MODULE>-<ROLE>-xxx`
 
 ---
 
@@ -142,6 +143,6 @@ Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đ�
 
 | Test Case ID | Title | System | Precondition | Test data | Step | Expected | Priority | Note |
 |---|---|---|---|---|---|---|---|---|
-| TC-<MODULE>-CREATOR-001 | [Creator] ... | <System> | 1. Đăng nhập tài khoản Creator trên môi trường Test/Staging<br>2. Mở trang `<URL>` | - | 1. ...<br>2. ... | 1. ...<br>2. ... | High | Spec Ref: Mục 2, AC-01<br>Auto: Yes |
-| TC-<MODULE>-CREATOR-002 | [Creator] ... | <System> | 1. Đang ở màn hình `<URL>` | Input `<Tên trường>`: `<Giá trị test>` | 1. Nhập dữ liệu vào `<Tên trường>`<br>2. Bấm nút `<Tên nút gốc>` | 1. Hiển thị thông báo lỗi `<Text lỗi gốc>`<br>2. Form không được submit | High | Spec Ref: Mục 3, AC-02<br>Auto: Yes |
+| TC-<MODULE>-<ROLE>-001 | [<Role>] ... | <System> | 1. Đăng nhập tài khoản <Role> trên môi trường Test/Staging<br>2. Mở trang `<URL>` | - | 1. ...<br>2. ... | 1. ...<br>2. ... | High | Spec Ref: Mục 2, AC-01<br>Auto: Yes |
+| TC-<MODULE>-<ROLE>-002 | [<Role>] ... | <System> | 1. Đang ở màn hình `<URL>` | Input `<Tên trường>`: `<Giá trị test>` | 1. Nhập dữ liệu vào `<Tên trường>`<br>2. Bấm nút `<Tên nút gốc>` | 1. Hiển thị thông báo lỗi `<Text lỗi gốc>`<br>2. Form không được submit | High | Spec Ref: Mục 3, AC-02<br>Auto: Yes |
 ```

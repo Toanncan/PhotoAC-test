@@ -1,11 +1,6 @@
----
-trigger: model_decision
-description: Feature Catalog Search & Filters cho Photo-AC & Illust-AC (Feature Parity Matrix, QuickView vs Detail behavior, Group Sites Modal, Search Limit Modal).
----
-
 # Feature Catalog: Search & Filters — Photo-AC & Illust-AC
 
-> Load rule này khi làm việc với bất kỳ task nào liên quan đến:
+> **On-Demand Feature Catalog:** Đọc tài liệu này khi làm việc với bất kỳ task nào liên quan đến:
 > Search, Filter Toolbar, Sort, Pagination, Search Limit, Image Upload Search.
 
 ---
@@ -62,14 +57,14 @@ description: Feature Catalog Search & Filters cho Photo-AC & Illust-AC (Feature 
 | Vai trò | Phần tử lớp phủ | Hành vi UI | Assertions / Verification |
 |---|---|---|---|
 | **Guest** | `div.link-to-detail.quickview` | Mở QuickView popup `#quickViewBox` | - Tiêu đề: `会員登録で今すぐダウンロード！`<br>- Nút đăng ký: `無料ダウンロード` trỏ tới `/signup`<br>- Nút đăng nhập: `ログイン` trỏ tới `/login` |
-| **Free User** | `a.link-to-detail[target="_blank"]` | **Navigate tới trang Details** | - Chuyển sang URL `/main/detail/<id>&title=...`<br>- Tiêu đề trang chứa `- No: <id>｜写真素材なら「写真AC」...`<br>- Không mở popup QuickView |
+| **Free User** | `a.link-to-detail[target="_blank"]` | **Navigate tới trang Details** | - Chuyển sang URL `/main/detail/<id>&title=...`<br>- Tiêu đề trang chứa `- No: <id>｜写真素材なら「写真AC」...` *(Photo-AC)* hoặc `イラスト素材なら「イラストAC」...` *(Illust-AC)*<br>- Không mở popup QuickView |
 | **Premium** | `div.link-to-detail.quickview` | Mở QuickView popup `#quickViewBox` | - Hiển thị trực tiếp các nút tải ảnh: `S JPEG`, `M JPEG`, `L JPEG`<br>- Không hiển thị popup yêu cầu đăng ký |
 
 ---
 
-## Group Sites Modal Matrix (写真ACグループサイト - #relatedSearchModal)
+## Group Sites Modal Matrix (グループサイト - #relatedSearchModal)
 
-Áp dụng cho mọi vai trò (Guest / Free / Premium) khi click item trong khu vực `.related-search` ở cuối trang:
+Áp dụng cho mọi vai trò (Guest / Free / Premium) khi click item trong khu vực `.related-search` ở cuối trang *(bảng dưới là ví dụ chụp từ Photo-AC; trên Illust-AC sẽ có mục Photo AC thay cho Illust AC)*:
 
 | Nhóm Dịch Vụ | ID Container (Lazy Load) | Hàm Trigger Lazy | Dòng Text Thông Báo trong Modal | Link Nút Hành Động |
 |---|---|---|---|---|

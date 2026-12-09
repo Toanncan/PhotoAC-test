@@ -1,9 +1,6 @@
----
-trigger: model_decision
-description: Hướng dẫn sử dụng các tiện ích dùng chung (Utilities Matrix) trong dự án Photo-AC và Illust-AC (Email verification, PDF testing, Fake Mail.tm, Test Data Generator, Helpers).
----
-
 # Quản Trị Tiện Ích Dùng Chung (Utilities Matrix)
+
+> **On-Demand Utilities Guide:** Đọc tài liệu này khi viết hoặc review mã nguồn `.ts` trong dự án **Photo-AC & Illust-AC** (không gắn frontmatter `trigger:` — tốn **0 tokens** khi không dùng).
 
 Tài liệu hướng dẫn sử dụng các tiện ích dùng chung cho dự án **Photo-AC & Illust-AC** Monorepo.  
 **BẮT BUỘC tái sử dụng các utility có sẵn, TUYỆT ĐỐI KHÔNG tự viết lại logic.**
@@ -18,12 +15,14 @@ Tài liệu hướng dẫn sử dụng các tiện ích dùng chung cho dự án
 | **`PdfUtils`** | `src/utils/pdf.utils.ts` | Verify PDF hóa đơn (`/user/receipts`). Static methods: `saveAndAttach(download, testInfo, prefix)`, `validatePdfStructure(filePath, minBytes)` *(đồng bộ — `void`)*, `verifyContent(filePath, expectedStrings)`, `extractText(filePath)`, `getMetadata(filePath)`. |
 | **`test-data.ts`** | `src/utils/test-data.ts` | Sinh dữ liệu traceable: `generateEmail()`, `generateUsername()`, `generatePassword()`, `generatePhone()`, `generateDisplayName()`, hằng số `GROUP_SITES`. |
 | **`helpers.ts`** | `src/utils/helpers.ts` | Tiện ích chung: `retry(fn, maxRetries, delayMs)`, `formatDate(date)`, `normalizeWhitespace(str)`, `randomString(len)`, `enableAdBlocker(page)`, `captureEvidenceWithUrl(page, testInfo, name)`. |
-| **`envConfig`** | `src/utils/env.config.ts` | Cấu hình môi trường (`baseUrl`, `timeout`, credentials). Đọc qua `envConfig`. |
+| **`envConfig`** | `src/utils/env.config.ts` | Cấu hình môi trường (`baseUrl`, `env`, `allureResultsDir`, credentials: `premiumUser`, `freeUser`, `creatorUser`, `adminUser`, `gmailUser`). Đọc qua `envConfig`. |
 | **`EmailVerificationHelper`** *(Phụ trợ)* | `src/utils/email-verification.helper.ts` *(dùng `gmail.utils.ts` nội bộ)* | **Chỉ dùng bổ trợ khi cần kiểm tra Gmail thật** (không phải luồng chính; luồng chính dùng `MailTmHelper`). Static methods: `verifyAmountInEmail(options)`, `verifyTextInEmail(options)`, `verifyEmailExists(options)`. Cần `credentials.json` + `gmail-token.json` và `test.setTimeout(90_000)`. |
 
 ---
 
 ## 2. Hướng Dẫn Chi Tiết Từng Utility
+
+> **Lưu ý đường dẫn import tương đối:** Các ví dụ bên dưới dùng `../../../utils/...` cho spec ở 3 cấp thư mục (`src/tests/downloader/<role>/*.spec.ts`). Với spec ở 2 cấp (`src/tests/creator/`, `src/tests/auth/`, `src/tests/mobile/`), đổi thành `../../utils/...`.
 
 ### 2.1 Sinh Dữ Liệu Traceable (`src/utils/test-data.ts`)
 Mọi dữ liệu định danh như Email, Username... **bắt buộc sinh động** với timestamp để dễ dàng trace log và tránh trùng lặp:
@@ -31,9 +30,9 @@ Mọi dữ liệu định danh như Email, Username... **bắt buộc sinh độ
 ```typescript
 import { generateEmail, generateUsername, generatePassword } from '../../../utils/test-data';
 
-const uniqueEmail = generateEmail('register');      // auto_register_1712049200_a1b2@test.com
-const uniqueUser = generateUsername('creator');     // auto_creator_1712049200
-const securePassword = generatePassword();          // Test@123456
+const uniqueEmail = generateEmail('register');      // auto_register_20260709213700_A3F2@test.com
+const uniqueUser = generateUsername('creator');     // auto_creator_20260709213700_A3F2
+const securePassword = generatePassword();          // 12 ký tự ngẫu nhiên (chữ hoa, chữ thường, số, ký tự đặc biệt)
 ```
 
 ---
@@ -123,5 +122,5 @@ await EmailVerificationHelper.verifyAmountInEmail({
 
 ### 2.5 Tiện Ích Chung (`src/utils/helpers.ts`)
 - **Chặn quảng cáo (Google Vignette Ads)**: `await enableAdBlocker(page);` (khuyên dùng trong `beforeEach` cho Guest & Free User).
-- **Chụp ảnh bằng chứng kèm URL**: `await captureEvidenceWithUrl(page, test.info(), 'search-result');`
+- **Chụp ảnh bằng chứng kèm URL**: `await captureEvidenceWithUrl(page, testInfo, 'search-result');` *(hoặc dùng `test.info()` nếu không khai báo tham số `testInfo`, đảm bảo không để dead parameter và tên evidence luôn `kebab-case`)*.
 - **Thử lại khi network chập chờn**: `await retry(async () => { ... }, 3, 2000);`

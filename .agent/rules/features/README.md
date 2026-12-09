@@ -1,9 +1,6 @@
----
-trigger: model_decision
-description: Hướng dẫn hệ thống Feature Catalog của Photo-AC và Illust-AC (Index catalogs, quy trình xác minh tính năng theo site, cách tạo catalog mới).
----
-
 # Feature Catalog System — Photo-AC & Illust-AC
+
+> **On-Demand Knowledge Base:** Các file trong thư mục `features/` được tra cứu chủ động qua tài liệu mục lục này (không nạp sẵn vào context — tốn 0 tokens khi không dùng).
 
 Hệ thống tài liệu catalog hóa đặc tả nghiệp vụ, sự khác biệt giao diện (Feature Parity Matrix), và hành vi theo từng vai trò (Behavior Matrix) giữa hai nền tảng **Photo-AC** và **Illust-AC**.
 

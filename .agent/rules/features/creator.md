@@ -1,11 +1,6 @@
----
-trigger: model_decision
-description: Feature Catalog Creator cho Photo-AC & Illust-AC (Creator Ranking, Upload tác phẩm, Danh sách/Quản lý tác phẩm, Session Isolation cho Creator).
----
-
 # Feature Catalog: Creator Features — Photo-AC & Illust-AC
 
-> Load rule này khi làm việc với bất kỳ task nào liên quan đến:
+> **On-Demand Feature Catalog:** Đọc tài liệu này khi làm việc với bất kỳ task nào liên quan đến:
 > Creator Ranking, Upload tác phẩm, Quản lý portfolio, Creator Dashboard.
 
 ---

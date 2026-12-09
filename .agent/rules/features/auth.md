@@ -1,11 +1,6 @@
----
-trigger: model_decision
-description: Feature Catalog Auth & Session Management cho Photo-AC & Illust-AC (4 Roles Session Matrix, storageState isolation, .auth/*.json protection).
----
-
 # Feature Catalog: Auth & Session Management — Photo-AC & Illust-AC
 
-> Load rule này khi làm việc với bất kỳ task nào liên quan đến:
+> **On-Demand Feature Catalog:** Đọc tài liệu này khi làm việc với bất kỳ task nào liên quan đến:
 > Login, Logout, Setup session, Auth fixtures, `.auth/*.json` management.
 
 ---
@@ -55,7 +50,8 @@ test.use({ storageState: '.auth/premium-user.json' }); // KHÔNG ĐƯỢC
 
 Khi dự án có thêm role mới (VD: `moderator`, `admin`):
 1. Thêm biến env vào `.env` và `.env.example`
-2. Tạo `src/tests/auth/moderator.setup.ts` (copy từ `free-user.setup.ts`)
-3. Thêm project mới vào `playwright.config.ts`
-4. Thêm vào Session Matrix bên trên
-5. KHÔNG sửa `base.fixture.ts` trừ khi thực sự cần fixture mới
+2. Khai báo & export hằng số đường dẫn `.auth/<role>.json` và `.auth/<role>-firefox.json` trong `src/fixtures/auth.fixture.ts`
+3. Tạo `src/tests/auth/moderator.setup.ts` (copy từ `free-user.setup.ts`) và `src/tests/auth/moderator-firefox.setup.ts` (copy từ `free-user-firefox.setup.ts`)
+4. Thêm project Chromium/Firefox mới vào `playwright.config.ts`
+5. Cập nhật Session Matrix bên trên và `.agent/rules/project_profile.md §2`
+6. KHÔNG sửa `base.fixture.ts` trừ khi thực sự cần fixture mới

@@ -1,6 +1,6 @@
 ---
-name: requirements_analyzer
-description: Phân tích tài liệu yêu cầu (Jira ticket, file .doc/.md, User Story, Mockup) — trích xuất Acceptance Criteria, Field Specifications, Business Rules và phát hiện điểm mơ hồ (AMB-XX) / rủi ro kiểm thử (RISK-XX), KHÔNG sinh test cases.
+name: requirements-analyzer
+description: Phân tích tài liệu yêu cầu (Jira, .doc/.md, User Story, Mockup) — trích xuất Acceptance Criteria, Field Specs, Business Rules, điểm mơ hồ (AMB-XX) và rủi ro (RISK-XX); KHÔNG sinh test cases.
 ---
 
 # Kỹ Năng Phân Tích Yêu Cầu (Requirement Document Analysis)
@@ -8,7 +8,7 @@ description: Phân tích tài liệu yêu cầu (Jira ticket, file .doc/.md, Use
 Phân tích **tài liệu yêu cầu có sẵn** (Jira tickets, file `.doc`/`.md`, user stories, design mockups/screenshots) và xuất Artifact phân tích chi tiết. **KHÔNG sinh test cases** — chỉ tập trung hiểu nghiệp vụ, phân rã Acceptance Criteria, trích xuất Field Specifications và phát hiện điểm mơ hồ (`AMB-XX`) / rủi ro (`RISK-XX`) để làm rõ với PO/BA/Dev.
 
 > **Phân biệt phạm vi với `/url-to-spec`:**
-> - Dùng **`/requirements_analyzer`** khi đầu vào là **tài liệu yêu cầu / Jira ticket / `.doc` / mockup**.
+> - Dùng **`/requirements-analyzer`** khi đầu vào là **tài liệu yêu cầu / Jira ticket / `.doc` / mockup**.
 > - Dùng **`/url-to-spec`** khi đầu vào là **URL màn hình đang chạy** cần khảo sát DOM trực tiếp trên trình duyệt để viết Functional Spec.
 
 ---
@@ -20,7 +20,7 @@ Phân tích **tài liệu yêu cầu có sẵn** (Jira tickets, file `.doc`/`.md
 | 1 | **Requirement document** | Có | File `.doc`, `.md`, URL Jira, hoặc nội dung mô tả yêu cầu |
 | 2 | **Mockup / Screenshot** | Khuyến khích | Hình ảnh UI design, wireframe hoặc ảnh màn hình hiện tại |
 | 3 | **Tickets liên quan** | Tùy chọn | Các ticket phụ thuộc hoặc tham chiếu trong AC |
-| 4 | **Site / Hệ thống áp dụng** | Khuyến khích | `Photo-AC`, `Illust-AC`, hoặc tên hệ thống khác |
+| 4 | **Ứng dụng / Site áp dụng** | Khuyến khích | Tên ứng dụng/site (đọc mặc định từ `.agent/rules/project_profile.md` nếu có) |
 
 *(Nếu chỉ có document không có mockup, vẫn phân tích đầy đủ từ document; nếu có mockup/screenshot, đối chiếu chi tiết để phát hiện bất nhất.)*
 
@@ -31,9 +31,9 @@ Phân tích **tài liệu yêu cầu có sẵn** (Jira tickets, file `.doc`/`.md
 1. **Thu thập, đọc hiểu & đối chiếu ngữ cảnh hệ thống:**
    - Đọc toàn bộ requirement document (nếu `.doc` export HTML từ Jira thì trích xuất sạch nội dung; **không bỏ qua Jira comments**), mockup/screenshot và tickets liên quan.
    - Ghi nhận metadata: Ticket ID, Type, Priority, Status, Reporter, Assignee, Fix Version, Sprint, Labels.
-   - Nếu thuộc Photo-AC / Illust-AC, đối chiếu Feature Catalog tại `.agent/rules/features/` và Spec hiện có tại `<site>/docs/specs/` để phát hiện conflict theo 4 Role (`Guest`, `Free User`, `Premium User`, `Creator`).
+   - Đọc `.agent/rules/project_profile.md` (nếu có) để nắm danh sách Role, lưu ý ngôn ngữ UI đặc thù; đối chiếu Feature Catalog tại `.agent/rules/features/` và Spec hiện có tại thư mục `docs/specs/` của dự án để phát hiện conflict theo từng Role.
 2. **Trích xuất thông tin cốt lõi:**
-   - Lập bảng **Tổng quan Ticket**, trích xuất **User Story** (*"As a... I want... So that..."*), **Phạm vi áp dụng (Scope & Roles)** và phân rã **Acceptance Criteria** thành nhóm logic (giữ nguyên chuỗi UI gốc Tiếng Nhật, phân biệt Kanji `口` vs Katakana `ロ` và `\u3000`).
+   - Lập bảng **Tổng quan Ticket**, trích xuất **User Story** (*"As a... I want... So that..."*), **Phạm vi áp dụng (Scope & Roles)** và phân rã **Acceptance Criteria** thành nhóm logic (giữ nguyên **100% chuỗi UI gốc** của ứng dụng; tuân thủ lưu ý ngôn ngữ đặc thù trong `project_profile.md §3` nếu có).
 3. **Phân tích UI & Đặc tả Trường Dữ Liệu (Field Specifications):**
    - Mô tả layout & components từ mockup/document (Header, Sidebar, Forms, Tables, Modals, Buttons, Dropdowns, Tabs).
    - Lập bảng Field Specifications: `Tên trường (Label gốc trên UI)` | `Loại (Type UI)` | `Bắt buộc` | `Validation Rules / Giá trị mặc định` | `Ghi chú`.
@@ -75,7 +75,7 @@ Phân tích **tài liệu yêu cầu có sẵn** (Jira tickets, file `.doc`/`.md
 
 ## Quy Tắc Bắt Buộc & Liên Kết Skills
 - **KHÔNG sinh test cases** và **KHÔNG tự suy diễn business logic** khi tài liệu không nói rõ — đưa toàn bộ vào `AMB-XX`.
-- Viết bằng **Tiếng Việt**, giữ nguyên **100% chuỗi UI gốc** (Tiếng Nhật / đa ngôn ngữ); không in thông tin nhạy cảm và không để sót file tạm ngoài `/tmp/`.
+- Viết bằng **Tiếng Việt**, giữ nguyên **100% chuỗi UI gốc**; không in thông tin nhạy cảm và không để sót file tạm ngoài `/tmp/`.
 - **Mối quan hệ với Skills khác:**
   - Cần khảo sát thêm màn hình thực tế trên trình duyệt ➔ `/url-to-spec`
   - Cần sinh bộ Test Case chuẩn bảng 9 cột (Quick hoặc Interactive RBT) ➔ `/spec-to-testcase`

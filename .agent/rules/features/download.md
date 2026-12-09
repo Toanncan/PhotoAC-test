@@ -1,11 +1,6 @@
----
-trigger: model_decision
-description: Feature Catalog Download, Receipts và Profile cho Photo-AC & Illust-AC (Single/Bulk Download, Extra License, Acworks creator rule, PDF Receipts, Profile Edit).
----
-
 # Feature Catalog: Download, Receipts & Profile — Photo-AC & Illust-AC
 
-> Load rule này khi làm việc với bất kỳ task nào liên quan đến:
+> **On-Demand Feature Catalog:** Đọc tài liệu này khi làm việc với bất kỳ task nào liên quan đến:
 > - Tải ảnh (Download Page / Material Detail `/main/detail/:id`)
 > - Hóa đơn PDF (Receipts `/user/receipts`)
 > - Chỉnh sửa hồ sơ (Profile edit `/user/profile`)
@@ -89,50 +84,17 @@ await expect(photoDetailPage.creatorLink).toHaveAttribute('href', /profile\/4362
 
 ## 6. Receipts — Quy Tắc Kiểm Thử PDF Hóa Đơn
 
-```typescript
-// BẮT BUỘC dùng PdfUtils từ src/utils/pdf.utils.ts:
-import { PdfUtils } from '../../../utils/pdf.utils';
-
-const download = await page.waitForEvent('download');
-const filePath = await PdfUtils.saveAndAttach(download, testInfo, 'receipt');
-PdfUtils.validatePdfStructure(filePath, 5000); // synchronous (void), kiểm tra dung lượng & %PDF-
-const { missing } = await PdfUtils.verifyContent(filePath, ['領収書', 'ACワークス株式会社']);
-const metadata = await PdfUtils.getMetadata(filePath);
-```
-
-**Skip với Free User:**
-```typescript
-test('TC-RECEIPT-001: ...', async ({ page }) => {
-  test.skip(process.env.USER_ROLE === 'free', 'Free User không có receipt');
-  // ...
-});
-```
+- **Tiện ích bắt buộc:** Sử dụng `PdfUtils` (`saveAndAttach`, `validatePdfStructure` đồng bộ, `verifyContent`, `getMetadata`) — xem chi tiết API & code mẫu tại `.agent/rules/utilities_guide.md §2.3`.
+- **Phân vùng chuẩn theo Role (KHÔNG dùng `process.env.USER_ROLE` để skip):**
+  - Receipts là tính năng độc quyền Premium User ➔ đặt spec tại `src/tests/downloader/premium/receipts.spec.ts` và chạy qua project `chromium-premium` / `firefox-premium`.
+  - Format tiêu đề chuẩn: `TC-RECEIPT-PREMIUM-001: Tải và xác minh nội dung PDF hóa đơn thanh toán`.
 
 ---
 
 ## 7. Email Verification — Quy Tắc Kiểm Thử Email
 
-> **Lưu ý:** Luồng kiểm thử email chính hiện tại sử dụng **`MailTmHelper`** (REST API `mail.tm`, chi tiết tại `.agent/rules/utilities_guide.md §2.2`). `EmailVerificationHelper` (Gmail API) chỉ dùng bổ trợ khi cần kiểm tra hòm thư Gmail thật.
-
-```typescript
-// Khi sử dụng EmailVerificationHelper (static methods — bắt buộc đặt timeout tối thiểu 90s):
-test.setTimeout(90_000);
-
-import { EmailVerificationHelper } from '../../../utils/email-verification.helper';
-
-// Verify số tiền trong email hóa đơn:
-await EmailVerificationHelper.verifyAmountInEmail({
-  subject: 'プレミアム会員サービス登録完了のご連絡',
-  expectedAmounts: ['1800', '1980'],
-  contextLabel: 'Receipt-Amount',
-});
-
-// Verify text tùy chỉnh:
-await EmailVerificationHelper.verifyTextInEmail({
-  subject: 'プレミアム会員サービス登録完了のご連絡',
-  expectedTexts: ['ご購入ありがとう'],
-});
-```
+- **Luồng email chính:** Dùng **`MailTmHelper`** (REST API `mail.tm`, bọc `try ... finally` gọi `deleteAccount()` + `dispose()`) — xem code mẫu tại `.agent/rules/utilities_guide.md §2.2`.
+- **Luồng phụ trợ (Gmail thật):** Dùng **`EmailVerificationHelper`** (`verifyAmountInEmail` / `verifyTextInEmail`, bắt buộc `test.setTimeout(90_000)`) — xem code mẫu tại `.agent/rules/utilities_guide.md §2.4`.
 
 ---
 
@@ -165,7 +127,7 @@ BƯỚC 4: SESSION ISOLATION & LƯU ĐÚNG THƯ MỤC THEO ROLE MATRIX
 | Anti-Pattern | Lý do cấm | Giải pháp chuẩn |
 |---|---|---|
 | **Tải ảnh của creator khác** | Làm sai lệch ranking/thu nhập của creator thật trên hệ thống production/staging | **Bắt buộc** chỉ dùng ảnh của creator `ACworks` (`ID: 1651238`, Profile: `/profile/43626`) |
-| **Chạy test "Check limit download" (TC 17) trên tài khoản chung** | Đốt hết 10 lượt tải/ngày của tài khoản Free User dùng chung, làm gãy các spec khác | Phải dùng tài khoản test độc lập hoặc test ở môi trường mock |
+| **Chạy test "Check limit download" trên tài khoản chung** | Đốt hết 10 lượt tải/ngày của tài khoản Free User dùng chung, làm gãy các spec khác | Phải dùng tài khoản test độc lập hoặc test ở môi trường mock |
 | **Thực hiện thanh toán tiền thật ở các test Mua EX** | Gây phát sinh chi phí và trừ tiền thật | Chỉ kiểm tra đến bước hiển thị modal/popover, tuyệt đối không gửi form thanh toán thẻ tín dụng |
 | **Dùng `page.waitForTimeout` chờ tải file** | Gây flaky test do mạng dao động | Bắt buộc dùng `page.waitForEvent('download', { timeout: 30_000 })` |
 | **Bỏ qua `enableAdBlocker` ở Guest/Free User** | Google Vignette overlay che mất nút download gây `TimeoutError` | Luôn gọi `await enableAdBlocker(page)` trong `beforeEach` |
