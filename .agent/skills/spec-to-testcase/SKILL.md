@@ -24,6 +24,27 @@ Chuyển đổi tài liệu đặc tả chức năng (`docs/specs/*.md`) hoặc 
 ## 1. Đọc, Chuẩn hóa & Đồng bộ Đa vai trò (Input & Cross-Role Parity)
 - Đọc `.agent/rules/project_profile.md` (nếu có) để nắm đường dẫn `docs/specs/` & `docs/testcases/`, danh sách Site/Role, bộ dữ liệu baseline (`§3`) và lưu ý ngôn ngữ UI đặc thù.
 - Đọc toàn bộ file Spec được chỉ định (nếu là Monorepo nhiều site, tách riêng theo từng Site vì UI/nghiệp vụ có thể khác nhau).
+- **Nhận diện phiên bản Spec (hỗ trợ cả spec cũ và v2, không bắt buộc migrate):**
+  - Spec có `Template version: v2` trong Mục 0 (Document Control) ➔ đọc theo bảng ánh xạ v2 bên dưới; dùng ID `FLD/BR/ERR/ST/AC/AS/OBS` làm căn cứ truy vết.
+  - Spec không có `Template version` ➔ xử lý theo cấu trúc cũ (Mục 1–6 như các mô tả "Từ Mục N" dưới đây).
+
+  | Nội dung cần lấy | Spec cũ | Spec v2 |
+  |---|---|---|
+  | Overview, Role Matrix, URL Route | Mục 1 | Mục 1 |
+  | Precondition / dữ liệu cần có | (rải trong Mục 1–2) | Mục 2 |
+  | User Flow & UI States | Mục 2 | Mục 3 (`ST-xx`) |
+  | Field & rule cấp field | Mục 3 | Mục 4 (`FLD-xx`, cột `DOM Hook`) |
+  | Business Rules | Mục 4 | Mục 5 (`BR-xx`) |
+  | Text thông báo nguyên văn & quan hệ field/BR/state ↔ thông báo | rải trong Mục 2–3 | **Mục 6 Message Catalog (`ERR-xx`, cột `Ref`) — nguồn duy nhất** |
+  | Technical & Network Notes | Mục 5 | Phụ lục B (nếu có) |
+  | Acceptance Criteria | Mục 6 | Mục 7 (`AC-xx`) |
+  | Điểm chưa kiểm chứng | `[Assumption / ...]` inline | Mục 8 (`AS-xx`) |
+  | Quan sát nghi chưa hợp lý | - | Phụ lục C (`OBS-xx`) |
+
+  - Với spec v2: khi viết `Expected`, lấy text thông báo **từ Message Catalog theo `ERR-xx`** (không tự bịa); trong cột `Note`, `Spec Ref` ghi theo ID (VD `Spec Ref: AC-02, FLD-03, ERR-01`). Điểm `OBS-xx` chưa được xác nhận ➔ đưa vào `[CL-xx]` và đánh `Auto: Blocked` cho mọi TC thuộc AC có `Ref: OBS-xx`; tương tự với `Ref: AS-xx`.
+  - Với spec v2: `Priority` của TC **kế thừa `Priority` của AC** (cùng định nghĩa High/Medium/Low ở Mục Nguyên tắc), chỉ điều chỉnh khi có lý do và ghi vào `Note`.
+  - Với spec v2: nếu `Trạng thái` trong Mục 0 là `Draft`, vẫn sinh Test Case bình thường nhưng ghi `Trạng thái Spec: Draft` ở phần Thông tin tổng quan của file Test Case để người dùng biết Spec chưa được QA rà soát.
+  - Với Flow Spec v2: đọc `E2E-AC-xx` (thay cho `AC-xx`) và `Ref` dạng `<screen-spec-file>#FLD-xx`.
 - **Đường dẫn chuẩn duy nhất (Không tạo thư mục `e2e/`):**
   - Screen Test Case: `<docs-dir>/testcases/<ten-file-spec-bo-duoi-spec>-testcases.md`
   - Flow Test Case (chỉ khi có Flow Spec Mức 2 ≥ 3 màn hình): `<docs-dir>/testcases/<ten-luong>-e2e-testcases.md` ngay trong `docs/testcases/`.
@@ -38,7 +59,7 @@ Chuyển đổi tài liệu đặc tả chức năng (`docs/specs/*.md`) hoặc 
      - *Nhóm Luồng Phân hóa (Divergent Flows):* Các điểm khác biệt theo phân quyền dựa trên bảng `Behavior Matrix theo Role` trong Spec và `project_profile.md §3`.
   2. **Cố định Bộ dữ liệu chung (Shared Test Data Baseline):** Các luồng chung phải sử dụng thống nhất 1 bộ dữ liệu chuẩn (ưu tiên đọc từ `.agent/rules/project_profile.md §3`), tránh tình trạng Role này dùng ngôn ngữ/dữ liệu khác Role kia.
   3. **Kế thừa đồng bộ khi sinh cho Role tiếp theo:** Nếu đã có bộ Test Case của 1 Role trước đó (Master Role), **bắt buộc đọc bộ Test Case của Role gốc trước**. Với toàn bộ các case thuộc *Nhóm Common Flows*, giữ nguyên **100%** `Test data`, cấu trúc/thứ tự `Step` và điều kiện kiểm chứng cốt lõi ở `Expected` (chỉ đổi `Test Case ID`, `[Role]` ở `Title`, và `Precondition` đăng nhập Role mới). Không chèn tên Role vào mô tả bước chung.
-- Trích xuất toàn bộ các mục được đánh dấu `[Assumption / Cần xác nhận với PO/Dev]` trong Spec (hoặc mã `AMB-XX` từ `/requirements-analyzer`) để đưa vào mục **Danh sách điểm cần làm rõ (`[CL-xx]`)** và ghi chú vào cột `Note` của các Test Case bị ảnh hưởng.
+- Trích xuất toàn bộ các mục được đánh dấu `[Assumption / Cần xác nhận với PO/Dev]` trong spec cũ, các `AS-xx` ở Mục 8 trong spec v2 (hoặc mã `AMB-XX` từ `/requirements-analyzer`) để đưa vào mục **Danh sách điểm cần làm rõ (`[CL-xx]`)** và ghi chú vào cột `Note` của các Test Case bị ảnh hưởng.
 
 ## 2. Ánh xạ kỹ thuật thiết kế kiểm thử (Tinh gọn, Đủ phủ, Không sinh rác)
 Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đến biên/ngoại lệ:
@@ -67,8 +88,9 @@ Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đ�
 - **Từ Mục 5 (Technical & Network Notes):**
   - **Chỉ dùng làm tham khảo bổ trợ, KHÔNG sinh Test Case riêng** cho Network/DevTools/API 4xx-5xx hay rớt mạng (trừ khi người dùng yêu cầu riêng).
   - Tận dụng lưu ý về widget (Select2/Tag Editor, modal nhiều bước, iframe...) để mô tả chính xác thao tác ở cột `Step`.
-- **Từ Mục 6 (Acceptance Criteria):**
+- **Từ Mục 6 (Acceptance Criteria) — spec cũ; Mục 7 — spec v2:**
   - Đảm bảo **100% các mã `AC-xx`** trong Spec đều được ánh xạ tới ít nhất một Test Case tương ứng.
+  - **Spec v2 — độ phủ thật:** ngoài AC, kiểm tra thêm mỗi `BR-xx` và `ERR-xx` (không `Deprecated`) đều được phủ bởi ít nhất một Test Case (qua `Ref` của AC). Nếu phát hiện BR/ERR không có AC trỏ tới, **không tự bịa AC**: ghi vào `[CL-xx]` đề nghị bổ sung Spec.
 
 ## 3. Xuất file Test Case Markdown
 - Trong câu trả lời cho người dùng: gắn link trỏ tới file đã tạo, hiển thị bảng thống kê nhanh số lượng Test Case theo độ ưu tiên (`High`, `Medium`, `Low`) và trạng thái Automation (`Auto: Yes`, `Manual-Only`, `Blocked`), liệt kê các điểm `[CL-xx]` cần hỏi lại PO/Dev và xuất **`🧹 Cleanup Summary`**.
@@ -132,6 +154,8 @@ Phân rã đầy đủ các kịch bản theo thứ tự từ luồng chính đ�
 | Mã AC (từ Spec) | Mô tả ngắn gọn | Mã Test Case phủ (Test Case ID) |
 |---|---|---|
 | AC-01 | ... | TC-<MODULE>-<ROLE>-001, TC-<MODULE>-<ROLE>-002 |
+
+*(Spec v2: thêm cột `Ref (FLD/BR/ERR)` sao chép từ AC để thấy độ phủ BR/ERR; và thêm dòng `Trạng thái Spec` ở Mục 1.)*
 
 ## 3. Danh sách điểm cần làm rõ (Clarification / Assumption List)
 *(Trích xuất từ các mục `[Assumption]` trong Spec — cần xác nhận với PO/Dev trước khi chốt kết quả Pass/Fail hoặc mở khóa Automation)*
