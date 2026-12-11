@@ -128,7 +128,7 @@ BƯỚC 4: SESSION ISOLATION & LƯU ĐÚNG THƯ MỤC THEO ROLE MATRIX
 |---|---|---|
 | **Tải ảnh của creator khác** | Làm sai lệch ranking/thu nhập của creator thật trên hệ thống production/staging | **Bắt buộc** chỉ dùng ảnh của creator `ACworks` (`ID: 1651238`, Profile: `/profile/43626`) |
 | **Chạy test "Check limit download" trên tài khoản chung** | Đốt hết 10 lượt tải/ngày của tài khoản Free User dùng chung, làm gãy các spec khác | Phải dùng tài khoản test độc lập hoặc test ở môi trường mock |
-| **Thực hiện thanh toán tiền thật ở các test Mua EX** | Gây phát sinh chi phí và trừ tiền thật | Chỉ kiểm tra đến bước hiển thị modal/popover, tuyệt đối không gửi form thanh toán thẻ tín dụng |
+| **Gửi thanh toán ở các test Mua EX** | Production: gây phát sinh chi phí thật. Staging: tạo giao dịch/dữ liệu test | **Production: cấm tuyệt đối.** Staging: chỉ gửi form khi **user xác nhận từng lần** (gói/số tiền/thẻ test do user cấp); automation mặc định chỉ kiểm tra đến modal/popover |
 | **Dùng `page.waitForTimeout` chờ tải file** | Gây flaky test do mạng dao động | Bắt buộc dùng `page.waitForEvent('download', { timeout: 30_000 })` |
 | **Bỏ qua `enableAdBlocker` ở Guest/Free User** | Google Vignette overlay che mất nút download gây `TimeoutError` | Luôn gọi `await enableAdBlocker(page)` trong `beforeEach` |
 
