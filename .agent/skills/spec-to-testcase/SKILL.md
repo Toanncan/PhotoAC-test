@@ -1,6 +1,6 @@
 ---
 name: spec-to-testcase
-description: Chuyển Functional Spec (docs/specs/, hỗ trợ Spec cũ, v2 và v2.1) hoặc Requirements/Jira thành file Test Case bảng 9 cột chuẩn Markdown (docs/testcases/) theo chế độ Quick (mặc định) hoặc Interactive RBT (Q&A + Risk).
+description: Chuyển Functional Spec (docs/specs/, hỗ trợ Spec cũ, v2, v2.1 và v2.2) hoặc Requirements/Jira thành file Test Case bảng 9 cột chuẩn Markdown (docs/testcases/) theo chế độ Quick (mặc định) hoặc Interactive RBT (Q&A + Risk).
 ---
 
 # MỤC TIÊU
@@ -25,37 +25,37 @@ Chuyển đổi tài liệu đặc tả chức năng (`docs/specs/*.md`) hoặc 
 - Đọc `.agent/rules/project_profile.md` (nếu có) để nắm đường dẫn `docs/specs/` & `docs/testcases/`, danh sách Site/Role, bộ dữ liệu baseline (`§3`) và lưu ý ngôn ngữ UI đặc thù.
 - Đọc toàn bộ file Spec được chỉ định (nếu là Monorepo nhiều site, tách riêng theo từng Site vì UI/nghiệp vụ có thể khác nhau).
 
-### 1.1. Nhận diện phiên bản Spec (Hỗ trợ cả 3 thế hệ: `Spec cũ`, `v2`, `v2.1`)
-- Spec có `Template version` = **`v2.1`** trong Mục 0 ➔ đọc theo cột **`Spec v2.1`** (SSOT phân tầng: đọc trực tiếp từ cả `1.1`, `1.2`, `1.3`, `3.1`, `4.1`, `4.2`, `4.3`, `5`, `6`, `7`, `8`, `A`, `C`, `D`, `E`, `F`).
+### 1.1. Nhận diện phiên bản Spec (Hỗ trợ cả 3 thế hệ: `Spec cũ`, `v2`, `v2.1 / v2.2`)
+- Spec có `Template version` = **`v2.1`** hoặc **`v2.2`** trong Mục 0 ➔ đọc theo cột **`Spec v2.1 / v2.2`** (SSOT phân tầng: đọc trực tiếp từ cả `1.1`, `1.2`, `1.3`, `3.1`, `4.1`, `4.2`, `4.3`, `5`, `6`, `7`, `8`, `A`, `C`, `D`, `E`, `F`).
 - Spec có `Template version` = **`v2`** trong Mục 0 ➔ đọc theo cột **`Spec v2`** (`ERR-xx`, `OBS-xx` ở Phụ lục C).
 - Spec **không có `Template version`** ➔ xử lý theo cột **`Spec cũ`**.
 
-| Nội dung cần lấy | Spec cũ | Spec v2 | Spec v2.1 |
+| Nội dung cần lấy | Spec cũ | Spec v2 | Spec v2.1 / v2.2 |
 |---|---|---|---|
 | Mã tài liệu, Version, Trạng thái | — | Mục 0 | **Mục 0** (`Doc ID`, `Spec version`, `Trạng thái`, `Dev confirm`) ➔ ghi `Spec Source: {DOC_ID}@{Ver} ({Status})` |
-| Overview, URL Route, Role & Sub-state Matrix | Mục 1 | Mục 1 | **Mục 1** & **Mục `1.1`** (Access Matrix theo Role × Sub-state) |
+| Overview, Page Title/Header, Survey Context & Role Matrix | Mục 1 | Mục 1 | **Mục 1** (`Page Title / H1 & Header State`, `Survey Context`) & **Mục `1.1`** (Access Matrix theo Role × Sub-state) |
 | Màn hình liên kết | Mục 1 | Mục 1 | **Mục `1.2`** (Trigger, Màn đích, Cách mở, Data truyền, Back/Cancel) |
 | URL Query Params & Multi-Mode | Mục 1 | Mục 1 | **Mục `1.3`** (Param/Mode, giá trị hợp lệ, mặc định, biên/sai, ảnh hưởng UI) |
-| Precondition, Test Assets, Legacy Data, Cleanup | Rải Mục 1–2 | Mục 2 | **Mục 2** (gồm tài sản/file test cần chuẩn bị, Legacy Data & tác dụng phụ email/webhook) |
-| User Flow, UI States & Hành vi trang | Mục 2 | Mục 3 (`ST-xx`) | **Mục 3** (`ST-xx`, gồm cả modal/banner tự bật & cơ chế nhớ trạng thái) & **Mục `3.1`** (Reload, Back/Forward, Double-submit, Session) |
-| Validation / Boundary / Timing / Recovery cấp field | Mục 3 | Mục 4 (`FLD-xx`) | **Mục `4.1`** (`Quy tắc / Hành vi cấp field`, Hybrid DSL kèm `on:*`/`recover:*` — **SSOT cấp field**, không lặp ở `§7`) |
+| Precondition, Test Assets, Testability, Legacy Data, Cleanup | Rải Mục 1–2 | Mục 2 | **Mục 2** (gồm tài sản/file test, `Testability & Blockers`, Legacy Data & tác dụng phụ email/webhook) |
+| User Flow, UI States & Hành vi trang | Mục 2 | Mục 3 (`ST-xx`) | **Mục 3** (`ST-xx`, gồm modal/banner tự bật, 4 cơ chế đóng & cơ chế nhớ trạng thái) & **Mục `3.1`** (Reload, Back/Forward, Double-submit, Session) |
+| Validation / Boundary / Timing / Recovery cấp field | Mục 3 | Mục 4 (`FLD-xx`) | **Mục `4.1`** (`Quy tắc / Hành vi cấp field`, Hybrid DSL kèm `on:*`/`recover:*`/`fullwidth:*`/`min-count`/`max-count` — **SSOT cấp field**, không lặp ở `§7`; giữ 100% text gốc trong backtick) |
 | Bảng danh sách (Cột & List Controls) | Mục 3 | Mục 4 | **Mục `4.2`** + block **Hành vi danh sách** (Default sort, Pagination, Filter, Empty) |
 | Dữ liệu kiểm thử cụ thể & ánh xạ biên | — | — | **Mục `4.3`** (`Test Data & Boundary` — nguồn dữ liệu giả cụ thể ánh xạ 1-1 tới `MSG`/`ST`) |
-| Business Rules & Thứ tự ưu tiên validate | Mục 4 | Mục 5 (`BR-xx`) | **Mục 5** (`BR-xx`, Validation Order, Decision Table mini, cột `Ref`) |
-| Text thông báo nguyên văn, Nguồn & Ref | Rải Mục 2–3 | **Mục 6 (`ERR-xx`)** | **Mục 6 (`MSG-xx`, cột `Ref` & `Nguồn (Client/Server)`)** *(tương thích ngược đọc cả `ERR-xx`)* |
+| Business Rules, Validation Order & Error Presentation | Mục 4 | Mục 5 (`BR-xx`) | **Mục 5** (`BR-xx`, Validation Order, Error Presentation Pattern, Decision Table mini, cột `Ref`) |
+| Text thông báo nguyên văn, Nguồn & Ref | Rải Mục 2–3 | **Mục 6 (`ERR-xx`)** | **Mục 6 (`MSG-xx`, cột `Ref`, `Nguồn (Client/Server)` & nhãn `[DOM-only]` nếu có)** *(tương thích ngược đọc cả `ERR-xx`)* |
 | Kịch bản nghiệp vụ cấp màn hình | Mục 6 | Mục 7 (`AC-xx`) | **Mục 7** (`AC-xx`, cột `Loại` & `Priority`) |
-| Điểm mở & Bất thường | Inline `[Assumption]` | Mục 8 (`AS`) + Phụ lục C (`OBS`) | **Mục `8` *(Flow Spec: Mục `5`)*** — 3 nhãn `OBS-Legacy` / `OBS-Anomaly` / `AS` & `Trạng thái` |
+| Điểm mở & Bất thường | Inline `[Assumption]` | Mục 8 (`AS`) + Phụ lục C (`OBS`) | **Mục `8` *(Flow Spec: Mục `5`)*** — 3 nhãn `OBS-Legacy` / `OBS-Anomaly` / `AS`, nhãn `[DOM-only]` & `Trạng thái` |
 | Phản hồi tương tác, lưu bền vững & tác động dữ liệu | Rải Mục 2–4 | — | **Phụ lục `A`** (`Event → System Response` — verify phản hồi UI, giữ sau reload, tác động dữ liệu/quota/email & `Cleanup`) |
 | Vòng đời trạng thái dữ liệu | — | — | **Phụ lục `C`** (`Hành động cho phép (tại trạng thái đích)` ➔ State Transition Testing) |
 | Ma trận Tải xuống & Hạn mức / CRUD Nội dung | — | — | **Phụ lục `D` (`DL-xx`)** & **Phụ lục `E` (`OP-xx`)** *(mỗi dòng ít nhất 1 TC; tuân thủ block theo `§8`)* |
 | Cấu trúc File xuất / Email & Bảng tính Giá/Thuế | — | — | **Phụ lục `F`** (`F.1` `OUT-xx` PDF/CSV/Excel/Email & `F.2` `CALC-xx` công thức/giá/làm tròn) |
-| Ghi nhận kỹ thuật / DOM Hooks | Mục 5 | Mục 4 + Phụ lục B | **Phụ lục `B.1`, `B.2`** *(chỉ tham khảo widget/tương tác đặc biệt, KHÔNG chép selector hay HTTP payload vào TC)* |
+| Ghi nhận kỹ thuật / DOM Hooks | Mục 5 | Mục 4 + Phụ lục B | **Phụ lục `B.1` (5 cột), `B.2`** *(chỉ tham khảo widget/tương tác đặc biệt, KHÔNG chép selector hay HTTP payload vào TC)* |
 
-- **Cảnh báo trạng thái Spec (`v2` / `v2.1`):**
-  - Với `v2.1`, bắt buộc ghi `- **Spec Source:** \`{DOC_ID}@{SpecVersion} ({Status})\`` ở Mục 1 file Test Case.
+- **Cảnh báo trạng thái Spec (`v2` / `v2.1` / `v2.2`):**
+  - Với `v2.1` / `v2.2`, bắt buộc ghi `- **Spec Source:** \`{DOC_ID}@{SpecVersion} ({Status})\`` ở Mục 1 file Test Case.
   - Nếu `Trạng thái` là `Draft` hoặc `Reviewed` (chưa đạt `Approved-Baseline`): vẫn sinh Test Case bình thường, nhưng **bắt buộc chèn cảnh báo** `> [!WARNING]` ngay dưới Mục 1 để QA biết Spec chưa được chốt Baseline.
-- **Flow Spec (`v2` / `v2.1`):** Đọc `E2E-AC-xx` (Mục `4`), Open Issues ở Mục `5` (bản `v2.1`) và `Ref` dạng `{DOC_ID}#FLD-xx` (hoặc `<screen-spec-file>#FLD-xx`).
-- **Mục Core rỗng (`v2.1`):** Nếu `§5`, `§6`, hoặc `§8`/`§5` chứa dòng `Không có (đã rà soát)` ➔ bỏ qua bình thường, không tự bịa BR/MSG/CL.
+- **Flow Spec (`v2` / `v2.1` / `v2.2`):** Đọc `E2E-AC-xx` (Mục `4`), Open Issues ở Mục `5` và `Ref` dạng `{DOC_ID}#FLD-xx` (hoặc `<screen-spec-file>#FLD-xx`).
+- **Mục Core rỗng (`v2.1` / `v2.2`):** Nếu `§5`, `§6`, hoặc `§8`/`§5` chứa dòng `Không có (đã rà soát)` ➔ bỏ qua bình thường, không tự bịa BR/MSG/CL.
 
 ### 1.2. Đường dẫn chuẩn & Quy tắc Chế độ Update/Delta (BẤT BIẾN TEST CASE ID)
 - **Đường dẫn chuẩn duy nhất (Không tạo thư mục `e2e/`):**
@@ -81,16 +81,17 @@ Chuyển đổi tài liệu đặc tả chức năng (`docs/specs/*.md`) hoặc 
 
 ## 2. Kỹ Thuật Thiết Kế Kiểm Thử & Ma Trận Cờ `Auto:` (Khóa Chặt Độ Phủ)
 
-Phân rã đầy đủ từ **cả 4 tầng SSOT** của Spec `v2.1` (cùng `1.1`, `1.2`, `1.3`, `3.1`, `4.3`, `6`, `8`, `A`, `C`, `D`, `E`, `F`) theo thứ tự từ luồng chính đến biên/ngoại lệ:
+Phân rã đầy đủ từ **cả 4 tầng SSOT** của Spec `v2.1` / `v2.2` (cùng `1.1`, `1.2`, `1.3`, `3.1`, `4.3`, `6`, `8`, `A`, `C`, `D`, `E`, `F`) theo thứ tự từ luồng chính đến biên/ngoại lệ:
 
 ### 2.1. Ánh xạ kỹ thuật thiết kế Test theo từng Mục Spec
-1. **Từ Mục `1`, `1.1` & `1.3` (Overview, Access Matrix & Query Params / Modes):**
-   - *Direct URL Access & Phân quyền:* Truy cập trực tiếp URL bởi mọi Role và Sub-state có trong `1.1` (cả Role hợp lệ lẫn Role/Sub-state bị chặn).
+1. **Từ Mục `1`, `1.1` & `1.3` (Overview, Page Title/Header, Access Matrix & Query Params / Modes):**
+   - *Direct URL Access & Phân quyền:* Truy cập trực tiếp URL bởi mọi Role và Sub-state có trong `1.1` (cả Role hợp lệ lẫn Role/Sub-state bị chặn); đối chiếu `Page Title / H1 & Header State` (`§1`) trong TC Initial State và sau các thao tác đổi quyền/trạng thái.
    - *Query Parameters & Multi-Mode (`1.3`):* Kiểm tra giá trị hợp lệ, rỗng, không tồn tại/biên/rác (Search/Filter/Pagination) và các điểm khác biệt UI/quyền giữa các chế độ trên cùng 1 URL (vd Create vs Edit).
 2. **Từ Mục `1.2` (Màn hình liên kết):**
    - Với mỗi liên kết cùng hệ thống/module: kiểm tra Trigger (`FLD-xx`), Cách mở (`Cùng tab`/`Tab mới`/`Modal`/`Redirect`/`Download`), dữ liệu truyền sang màn đích, và hành vi `Back / Cancel` (bảo toàn hay reset dữ liệu).
-3. **Từ Mục `2` (Preconditions, Test Assets, Cleanup & Legacy Data):**
+3. **Từ Mục `2` (Preconditions, Test Assets, Testability, Cleanup & Legacy Data):**
    - Flow ghi dữ liệu thật ➔ ghi rõ `Môi trường Test/Staging` và tài sản/file cần chuẩn bị ở `Precondition`, cùng `Cleanup: ...` ở `Note`.
+   - Đọc `Testability & Blockers` (`§2`) để gán đúng `Auto: Manual-Only (<lý do>)` cho các case phụ thuộc CAPTCHA thật, Drag & Drop OS, IME OS hoặc email ngoài kiểm soát.
    - Nếu có ghi nhận **Legacy / Grandfathered Data** ➔ sinh 1 TC kiểm tra xem/cập nhật bản ghi thế hệ cũ không bị crash hoặc chặn bất ngờ.
    - Nếu có **tác dụng phụ** (email, thông báo, webhook) ➔ bổ sung điều kiện kiểm tra vào `Expected` của Happy Path (hoặc TC riêng đối chiếu `OUT-xx` ở `§F.1` nếu phức tạp).
 4. **Từ Mục `3` & `3.1` (User Flow, UI States & Hành vi cấp trang):**
@@ -103,8 +104,8 @@ Phân rã đầy đủ từ **cả 4 tầng SSOT** của Spec `v2.1` (cùng `1.1
    - **EP & BVA khóa chặt theo Hybrid DSL (`§4.1`):**
      - `required=Y`: 1 TC bỏ trống (kiểm tra đúng `MSG-xx` nguyên văn).
      - `len:min-max`: `min-1` (nếu `min > 1`), biên hợp lệ (`min` và `max` — gom 1 TC hợp lệ nếu không khác hành vi), và `max+1` (1 TC lỗi riêng).
-     - `range:min-max`: `min-1`, biên hợp lệ (`min`/`max`), `max+1`, và 1 TC nhập chữ / số âm / thập phân (với trường số nguyên).
-     - `fmt:*` (`email`, `url`, `date`, `pattern`): 1 giá trị hợp lệ đại diện + 1–2 giá trị sai định dạng điển hình (không sinh tràn lan).
+     - `range:min-max` / `min-count:N` / `max-count:N`: `min-1`, biên hợp lệ (`min`/`max`), `max+1`, và 1 TC nhập chữ / số âm / thập phân (với trường số nguyên).
+     - `fmt:*` (`email`, `url`, `date`, `pattern`) / `forbid-chars:*` / `fullwidth:*`: 1 giá trị hợp lệ đại diện + 1–2 giá trị sai định dạng/ký tự cấm/full-width điển hình (không sinh tràn lan).
      - `trim:Y`: 1 TC kiểm tra khoảng trắng đầu-cuối + toàn khoảng trắng (`"   "` và `"\u3000"` nếu CJK).
      - `ext` / `max-size`: 1 định dạng hợp lệ đại diện + 1 sai định dạng/header + 1 vượt dung lượng.
      - **Timing & Error Recovery (`on:*`, `block-input`, `clear-on-err`, `recover:*`):** Phản ánh chính xác thời điểm kích hoạt lỗi vào `Step`/`Expected` (vd `on:change` không cần bấm Submit; `clear-on-err:Y` kiểm tra input/file bị xóa; `recover:input` kiểm tra lỗi tự tắt khi sửa hợp lệ).
@@ -121,7 +122,7 @@ Phân rã đầy đủ từ **cả 4 tầng SSOT** của Spec `v2.1` (cùng `1.1
 8. **Từ Phụ lục `C` (Data State Lifecycle — State Transition Testing):**
    - Mỗi cạnh chuyển trạng thái hợp lệ (`Từ trạng thái` ➔ `Sự kiện` ➔ `Sang trạng thái`): ít nhất **1 TC Positive** kiểm tra chuyển đúng trạng thái mới và tập `Hành động cho phép` tương ứng.
    - Mỗi trạng thái bị giới hạn hành động: ít nhất **1 TC Negative/Guard** kiểm tra hành động **không thuộc** `Hành động cho phép` bị ẩn/disable hoặc bị chặn.
-9. **Từ Phụ lục `A`, `D`, `E`, `F` (nếu có trong Spec `v2.1`):**
+9. **Từ Phụ lục `A`, `D`, `E`, `F` (nếu có trong Spec `v2.1` / `v2.2`):**
    - **Phụ lục `A` (`Event → System Response`):** Dùng cột `Phản hồi UI`, `Giữ sau reload?` và `Tác động dữ liệu / Quota / Email` để viết đầy đủ bước kiểm chứng bền vững sau reload, hậu điều kiện và ghi chú `Cleanup:` *(không chép raw HTTP endpoint/payload vào `Step`/`Expected`)*.
    - **Phụ lục `D` (`DL-xx` — Download & Quota Matrix):** Mỗi dòng `DL-xx` (Role × Định dạng/Hạn mức) tối thiểu **1 TC**; dòng gắn `AS-xx` / `OBS-Anomaly` xử lý cờ `Auto: Blocked` theo Mục `2.2`.
    - **Phụ lục `E` (`OP-xx` — Content / Item CRUD Matrix):** Mỗi dòng `OP-xx` (Upload/Edit/Delete) tối thiểu **1 TC Positive** + **1 TC Negative/Guard** theo ràng buộc/nhánh xử lý.
@@ -136,12 +137,13 @@ Phân rã đầy đủ từ **cả 4 tầng SSOT** của Spec `v2.1` (cùng `1.1
 
 ### 2.2. Ma Trận Quyết Định Cờ `Auto:` Theo 3 Nhãn Mục 8 (Chống Khóa Bug Legacy)
 
-| Nguồn từ Mục 8 (Spec `v2.1`) | Trạng thái Mục 8 | Đưa vào `[CL-xx]`? | Giá trị cột `Note` (Cờ Automation) | Nguyên tắc xử lý |
+| Nguồn từ Mục 8 / Nhãn `[DOM-only]` (Spec `v2.1` / `v2.2`) | Trạng thái Mục 8 | Đưa vào `[CL-xx]`? | Giá trị cột `Note` (Cờ Automation) | Nguyên tắc xử lý |
 |---|---|---|---|---|
-| Hành vi rõ ràng, ổn định | — | Không | `Auto: Yes` | Sẵn sàng sang Playwright |
+| Hành vi rõ ràng, ổn định (đã verify runtime) | — | Không | `Auto: Yes` | Sẵn sàng sang Playwright |
 | Gắn `[OBS-xx]` loại **`OBS-Legacy`** | `Open` / `Confirmed` / `Resolved` | Không *(ghi chú tham chiếu)* | `Spec Ref: ..., OBS-xx (Baseline)`<br>`Auto: Yes` | **Không block.** Chấp nhận làm Regression Baseline hiện tại |
 | Gắn `[OBS-xx]` loại **`OBS-Anomaly`** | `Open` / `Confirmed` | **Có** | `Auto: Blocked ([CL-xx], known-issue: OBS-xx)` | **Không khóa bug vào bộ hồi quy tự động** |
 | Gắn `[OBS-xx]` loại **`OBS-Anomaly`** | **`Won't Fix`** | **Có** | `Auto: Blocked (known-issue: OBS-xx, Won't Fix)` *(hoặc `Manual-Only`)* | Giữ nguyên không viết assertion cho hành vi lỗi. Chỉ mở `Auto: Yes` nếu QA Lead đổi loại sang `OBS-Legacy` |
+| Nhánh gắn **`[DOM-only]`** (chưa kích hoạt runtime) | `Open` / `Confirmed` | **Có** | `Auto: Blocked ([CL-xx], dom-only)` | **Cấm đặt `Auto: Yes`** — tránh biến dead JS code thành test case fail |
 | Phụ thuộc **`AS-xx`** | `Open` / `Confirmed` | **Có** | `Auto: Blocked ([CL-xx])` | **Block cục bộ** đúng các TC phụ thuộc AS này; TC độc lập khác vẫn `Auto: Yes` |
 | Phụ thuộc **`AS-xx`** | **`Won't Fix`** | **Có** | `Auto: Blocked ([CL-xx], Won't Fix)` | Chưa xác nhận được expected ➔ không được tự bịa assertion |
 | **`OBS-Anomaly`** hoặc **`AS-xx`** đã chốt & cập nhật Spec | **`Resolved`** | Không *(gỡ khỏi `[CL-xx]`)* | `Auto: Yes` | Mở khóa tại chỗ giữ nguyên `Test Case ID` khi chạy lại delta |
@@ -152,12 +154,12 @@ Phân rã đầy đủ từ **cả 4 tầng SSOT** của Spec `v2.1` (cùng `1.1
 
 ## 3. Xuất File Test Case Markdown & Báo Cáo
 - Kiểm tra chéo đảm bảo số liệu trong bảng thống kê Mục 1 khớp **100%** với tổng số dòng active trong bảng Test Case (tách rõ số lượng `Deprecated` nếu có).
-- Nếu Spec là `v2.1`, khuyến nghị chạy kiểm tra chéo `node scripts/lint-specs.mjs <path-to-spec> --with-tc` để xác nhận 0 lỗi cấu trúc và 0 trường hợp `Auto: Yes` trỏ nhầm vào `OBS-Anomaly`/`AS` đang `Open`.
+- Nếu Spec là `v2.1` hoặc `v2.2`, khuyến nghị chạy kiểm tra chéo `node scripts/lint-specs.mjs <path-to-spec> --with-tc` để xác nhận 0 lỗi cấu trúc, 100% độ phủ `AC`/`BR`/`MSG`/`DL`/`OP`/`OUT`/`CALC` và 0 trường hợp `Auto: Yes` trỏ nhầm vào `OBS-Anomaly`/`AS`/`[DOM-only]` đang `Open`.
 - Trong câu trả lời cho user: gắn link file đã tạo, hiển thị thống kê nhanh theo `Priority` và cờ `Auto:` (`Yes` / `Manual-Only` / `Blocked` / `Deprecated`), liệt kê `[CL-xx]` cần làm rõ và xuất **`🧹 Cleanup Summary`**.
 
 ### Mối Quan Hệ Với Skills Khác
 - Phân tích Jira ticket / `.doc` / Mockup trước đó ➔ `/requirements-analyzer`
-- Khảo sát URL thực tế tạo Functional Spec `v2.1` trước đó ➔ `/url-to-spec`
+- Khảo sát URL thực tế tạo Functional Spec `v2.2` trước đó ➔ `/url-to-spec`
 - Chuyển các case `Auto: Yes` sang Playwright TypeScript ➔ `/testcase-to-automation`
 
 ---
@@ -165,8 +167,8 @@ Phân rã đầy đủ từ **cả 4 tầng SSOT** của Spec `v2.1` (cùng `1.1
 # NGUYÊN TẮC VIẾT TEST CASE & ĐỊNH DẠNG BẢNG 9 CỘT
 
 1. **Giữ nguyên văn bản UI gốc & Không tự bịa text chưa có trong Spec:**
-   - Mọi tên nút, label, placeholder, option và thông báo trong Mục `6` (`MSG-xx`/`ERR-xx`) phải giữ nguyên ký tự gốc trong cột `Step` và `Expected`.
-   - Nếu kịch bản thuộc `AS-xx` / `[Assumption]` chưa có text lỗi gốc: **tuyệt đối không tự bịa text**; chỉ mô tả hành vi mong đợi kèm `[Assumption - Cần đối chiếu text thực tế]`.
+   - Mọi tên nút, label, placeholder, option và thông báo trong Mục `6` (`MSG-xx`/`ERR-xx`) phải giữ nguyên ký tự gốc trong cột `Step` và `Expected` *(với Spec `v2.2` dùng định dạng `` `Label gốc` *(Nghĩa ngắn)* `` ở `§4.1`, luôn trích nguyên văn chuỗi nằm trong dấu backtick)*.
+   - Nếu kịch bản thuộc `AS-xx` / `[DOM-only]` / `[Assumption]` chưa có text lỗi gốc: **tuyệt đối không tự bịa text**; chỉ mô tả hành vi mong đợi kèm `[Assumption - Cần đối chiếu text thực tế]`.
 2. **Ngôn ngữ sạch cho Manual QA (Cấm rò rỉ selector/code vào `Step` & `Expected`):**
    - Mô tả thao tác và kết quả bằng **Label UI gốc + tên vùng/modal** (VD: `ô tìm kiếm タイトル、またはタグ、ID を入力してください。`, `nút 削除 bị khóa không thể click`).
    - **KHÔNG** nhét CSS selector (`#keywords`, `.btn-submit`), tên thuộc tính CSS (`pointer-events: none`) hay HTTP payload (`POST /ajax/...`) vào `Step`/`Expected` *(QA Automation đối chiếu qua Phụ lục `B.1`/`B.2` trong Spec)*.

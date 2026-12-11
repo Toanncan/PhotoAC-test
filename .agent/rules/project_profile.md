@@ -64,6 +64,7 @@ File này là **Project Adapter duy nhất** chứa thông số đặc thù củ
 - **Downloader (Guest/Free/Premium):** Mọi thao tác tải và tính năng liên quan chỉ trên tác phẩm **ACworks** theo bảng `§8.1`. Thanh toán (Extra License, nâng cấp Premium…) **được chạy hoàn tất trên Staging nhưng mỗi lần phải được user xác nhận trước khi submit** (nêu gói/số tiền/thẻ test); ghi hậu quả vào `§2`/`§A`/`§F`. Không bao giờ thanh toán trên Production. Không đốt hạn mức tài khoản dùng chung.
 - **Creator:** Upload/Edit/Delete chỉ trên account Creator dùng để login trên Staging do user cấp. **Được phép thao tác (Edit/Delete, kể cả nhánh xóa qua modal cho bài quá hạn) trên bất kỳ data nào có sẵn trong tài khoản Creator đó**, hoặc tự upload ảnh `qa_...` rồi Edit/Delete. Chỉ dừng hỏi xác nhận user trước khi thực hiện **xóa hàng loạt (bulk delete)**.
 - **Spec:** Lưu tại `<site>/docs/specs/` (tạo `<site>/docs/specs/` nếu chưa có). **Không cần PO review** — review nội bộ team QA; điểm chưa chắc ghi `§8` và confirm với Dev. Không lưu ảnh chụp UI vào repo.
+- **Thông tin pháp nhân công khai được phép giữ nguyên trong Spec (không cần che mờ):** Tên pháp nhân `ACワークス株式会社`, địa chỉ trụ sở, mã số thuế hóa đơn `T7010401164444`, SĐT công ty/placeholder công khai `06-6447-2020`, và email hỗ trợ công khai `info@acworks.co.jp` *(mọi email/SĐT/token/cookie của tài khoản user test vẫn cấm tuyệt đối)*.
 
 ### 8.1 Định danh ACworks theo site (SSOT — sửa tại đây, không lặp ở skill)
 | Site | Creator ACworks | Material mẫu |

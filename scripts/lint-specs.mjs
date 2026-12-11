@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Spec v2.1 Linter & INDEX.md Generator
+ * Spec v2.1 / v2.2 Linter & INDEX.md Generator
  *
  * Usage:
  *   node scripts/lint-specs.mjs [file-or-dir ...] [--with-tc] [--strict] [--allow-legacy]
@@ -64,6 +64,8 @@ const VALID_REQUIRED_VALUES = new Set(['Y', 'N', '-']);
 const VALID_SORT_VALUES = new Set(['Y', 'N']);
 const VALID_MSG_TYPES = new Set(['Inline', 'Toast', 'Modal', 'Confirm', 'Success', 'Native']);
 const VALID_MSG_SOURCES = new Set(['Client', 'Server', 'Client/Server']);
+const VALID_AC_TYPES = new Set(['Happy Path', 'Auth', 'State', 'Resilience', 'Cross-Screen', 'Edge']);
+const VALID_AC_PRIORITIES = new Set(['High', 'Medium', 'Low']);
 
 const REQUIRED_DOC_CONTROL_KEYS = [
   'Mã tài liệu',
@@ -94,8 +96,33 @@ const ALLOWED_TEST_EMAIL_DOMAINS = new Set([
   'placeholder.invalid',
 ]);
 
+// Fixed public corporate issuer/support contacts allowed verbatim in Specs (no redaction needed)
+const ALLOWED_PUBLIC_EMAILS = new Set([
+  'info@acworks.co.jp',
+  ...(process.env.PUBLIC_SPEC_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+]);
+
+const ALLOWED_PUBLIC_PHONE_DIGITS = new Set([
+  '0664472020', // AC Works public corporate TEL (printed on PDF receipts & Paid form placeholders)
+  ...(process.env.PUBLIC_SPEC_PHONES || '').split(',').map((s) => s.replace(/\D/g, '')).filter(Boolean),
+]);
+
+const BARE_PRODUCTION_HOST_REGEX = /https?:\/\/(?:www\.)?(?:photo-ac\.com|ac-illust\.com|silhouette-ac\.com|video-ac\.com|design-ac\.net)(?:[/?#]|$)/i;
+
 const ID_TOKEN_REGEX = /\b(E2E-AC-\d+|ST-\d+|FLD-\d+|BR-\d+|MSG-\d+|ERR-\d+|AC-\d+|AS-\d+|OBS-\d+|DL-\d+|OP-\d+|OUT-\d+|CALC-\d+)\b/g;
 const DOC_ID_REF_REGEX = /\b((?:SPEC|FLOW)-[A-Z0-9]+-[A-Z0-9-]+)\b/g;
+
+function isModernSpecVersion(templateVersion) {
+  return Boolean(templateVersion && /^v2\.[1-9]\d*(?:\.\d+)?$/i.test(templateVersion));
+}
+
+function isV22Plus(templateVersion) {
+  return Boolean(templateVersion && /^v2\.[2-9]\d*(?:\.\d+)?$/i.test(templateVersion));
+}
+
+function stripInlineCode(text) {
+  return text.replace(/`[^`]*`/g, ' ');
+}
 
 function discoverDefaultSpecDirs(cwd = process.cwd()) {
   if (process.env.SPEC_DIRS) {
@@ -372,19 +399,77 @@ function checkDataPrivacy(lines, report) {
       }
     }
 
-    const emailMatches = line.matchAll(/\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g);
+    const emailMatches = line.matchAll(/\b([A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,}))\b/g);
     for (const m of emailMatches) {
-      const domain = m[1].toLowerCase();
-      if (!ALLOWED_TEST_EMAIL_DOMAINS.has(domain)) {
-        report.error(lineNo, 'PRIVACY', `Phát hiện email thật ngoài domain test cho phép ("@${domain}"). Hãy che mờ hoặc dùng @example.com / @test.local.`);
+      const fullEmail = m[1].toLowerCase();
+      const domain = m[2].toLowerCase();
+      if (!ALLOWED_TEST_EMAIL_DOMAINS.has(domain) && !ALLOWED_PUBLIC_EMAILS.has(fullEmail)) {
+        report.error(lineNo, 'PRIVACY', `Phát hiện email thật ngoài domain test/whitelist công khai ("${fullEmail}"). Hãy che mờ hoặc dùng @example.com / @test.local.`);
       }
     }
 
     const phoneMatches = line.matchAll(/(?:\+81|\+84|\b0\d{1,3})[-.\s]\d{2,4}[-.\s]\d{3,4}\b/g);
     for (const pm of phoneMatches) {
-      const digitCount = pm[0].replace(/\D/g, '').length;
-      if (digitCount >= 9) {
+      const digits = pm[0].replace(/\D/g, '');
+      if (digits.length >= 9 && !ALLOWED_PUBLIC_PHONE_DIGITS.has(digits)) {
         report.error(lineNo, 'PRIVACY', `Phát hiện số điện thoại ("${pm[0]}") — hãy che mờ hoặc xóa PII thật khỏi Spec.`);
+      }
+    }
+  }
+}
+
+function checkPoReferences(sections, report) {
+  for (const sec of sections) {
+    for (const item of sec.lines) {
+      if (item.inCodeBlock) continue;
+      const cleaned = stripInlineCode(item.text);
+      if (/(?:với|chờ|hỏi|confirm|xác nhận|review|gửi|theo)\s+PO\b|\bPO\s*\/\s*Dev\b|\bPO\s+(?:review|xác nhận|confirm|quyết định)/i.test(cleaned)) {
+        report.error(item.lineNo, 'PO_REF_FORBIDDEN', 'Spec không sử dụng quy trình duyệt PO — hãy xóa tham chiếu "PO" và chỉ ghi xác nhận với Dev (nếu cần).');
+      }
+    }
+  }
+}
+
+function checkHedgingAndVagueClaims(sections, isFlowSpec, report) {
+  const normativeKeys = isFlowSpec
+    ? new Set(['1', '2', '3', '4'])
+    : new Set(['1.1', '1.2', '1.3', '3', '3.1', '4.1', '4.2', '4.3', '5', '6', '7', 'A', 'C', 'D', 'E', 'F', 'F.1', 'F.2']);
+
+  for (const sec of sections) {
+    const key = getSectionKey(sec.title);
+    if (!key) continue;
+    const isNormative = normativeKeys.has(key) || (!isFlowSpec && key.startsWith('4.1'));
+    if (!isNormative) continue;
+
+    for (const item of sec.lines) {
+      if (item.inCodeBlock) continue;
+      const raw = item.text;
+      const cleaned = stripInlineCode(raw);
+
+      if (/\b(?:TBD|TODO|FIXME)\b|\?\?\?/.test(cleaned)) {
+        report.warn(item.lineNo, 'HEDGING_DETECT', `§${key}: Phát hiện nội dung chưa hoàn thiện ("TBD/TODO/???") — hãy kiểm chứng thực tế hoặc chuyển sang §8 (AS-xx).`);
+      }
+      if (/\bv\.v\./i.test(cleaned) || /,\s*(?:\.\.\.|…)\s*(?:\)|$|\|)/.test(cleaned)) {
+        report.warn(item.lineNo, 'HEDGING_DETECT', `§${key}: Tránh cắt gọn danh sách bằng "v.v." hoặc "..." — hãy liệt kê đầy đủ giá trị/options quan sát được.`);
+      }
+      const hasUncertainTag = /\b(?:AS|OBS)-\d+\b|\[DOM-only\]/.test(raw);
+      if (!hasUncertainTag) {
+        if (/fallback\s+về\s+[^|.\n]+\bhoặc\b/i.test(cleaned) || /\bcó thể\s+(?:sẽ|trả về|hiển thị|chuyển hướng|bị chặn)/i.test(cleaned) || /\btùy trường hợp\b/i.test(cleaned)) {
+          report.warn(item.lineNo, 'HEDGING_DETECT', `§${key}: Phát hiện câu mô tả mơ hồ/đoán mò ("hoặc" / "có thể" / "tùy trường hợp") — áp dụng luật No-Probe = No-Claim: kiểm chứng thực tế hoặc gắn AS-xx.`);
+        }
+      }
+
+      // Check §4.3 vague concrete test data
+      if (!isFlowSpec && key === '4.3') {
+        const cells = splitTableRow(raw);
+        if (cells && !isSeparatorRow(cells) && !isEmptyReviewedRow(cells) && cells[0] !== 'FLD' && cells.length >= 4) {
+          for (const ci of [2, 3]) {
+            const c = (cells[ci] || '').trim();
+            if (/^(?:dữ liệu|giá trị|chuỗi|input|nhập)\s+(?:hợp lệ|không hợp lệ|đúng|sai|biên)\.?$/i.test(c) || /^(?:hợp lệ|không hợp lệ|sai định dạng)\.?$/i.test(c)) {
+              report.warn(item.lineNo, 'HEDGING_DETECT', `§4.3 (${cells[0]}): Ô dữ liệu kiểm thử "${c}" quá chung chung — bắt buộc ghi giá trị ví dụ giả cụ thể.`);
+            }
+          }
+        }
       }
     }
   }
@@ -453,36 +538,40 @@ function lintSpecFile(filePath, options = {}) {
   checkDataPrivacy(lines, report);
 
   // Check malformed tables & forbidden standalone "N/A" (both table cells AND list items outside code blocks)
+  const isModern = isModernSpecVersion(templateVersion);
+  const isV22 = isV22Plus(templateVersion);
+
   for (const sec of sections) {
     for (const tbl of extractTables(sec.lines)) {
       for (const bad of tbl.malformedRows) {
         report.error(bad.lineNo, 'TABLE_COLS', `Số cột bảng Markdown không khớp (có ${bad.got}, header ${bad.expected}) — kiểm tra ký tự "|" chưa escape.`);
       }
-      if (templateVersion.startsWith('v2.1')) {
+      if (isModern) {
         for (const r of tbl.rows) {
           for (const cell of r.cells) {
             if (/^`?N\/A`?$/i.test(cell.trim())) {
-              report.error(r.lineNo, 'NA_FORBIDDEN', 'Cấm ghi "N/A" trong Spec v2.1 — bỏ mục Optional hoặc ghi "Không có (đã rà soát)" cho mục Core rỗng.');
+              report.error(r.lineNo, 'NA_FORBIDDEN', `Cấm ghi "N/A" trong Spec ${templateVersion} — bỏ mục Optional hoặc ghi "Không có (đã rà soát)" cho mục Core rỗng.`);
             }
           }
         }
       }
     }
-    if (templateVersion.startsWith('v2.1')) {
+    if (isModern) {
       for (const item of sec.lines) {
         if (item.inCodeBlock || splitTableRow(item.text)) continue;
         if (/^\s*[-*]\s+(?:\*\*[^*]+:\*\*\s*)?`?N\/A`?\s*$/i.test(item.text)) {
-          report.error(item.lineNo, 'NA_FORBIDDEN', 'Cấm ghi "N/A" trong dòng danh sách của Spec v2.1 — bỏ dòng/mục không áp dụng hoặc ghi giá trị thực tế.');
+          report.error(item.lineNo, 'NA_FORBIDDEN', `Cấm ghi "N/A" trong dòng danh sách của Spec ${templateVersion} — bỏ dòng/mục không áp dụng hoặc ghi giá trị thực tế.`);
         }
       }
     }
   }
 
-  if (!templateVersion.startsWith('v2.1')) {
+  if (!isModern) {
     return { report, skippedLegacy: false };
   }
 
-  // === FULL v2.1 CHECKS ===
+  // === FULL v2.1 / v2.2 CHECKS ===
+  checkPoReferences(sections, report);
   // 1. Document Control & Changelog Sync (§0)
   const sec0 = sections.find((s) => s.level === 2 && getSectionKey(s.title) === '0');
   const docMeta = new Map();
@@ -551,7 +640,7 @@ function lintSpecFile(filePath, options = {}) {
       const envHostEntry = docMeta.get('Môi trường & Host');
       if (envHostEntry && report.specType === 'As-Is (URL Survey)') {
         if (/\bProduction\b/i.test(envHostEntry.value)) {
-          report.warn(envHostEntry.lineNo, 'ENV_PRODUCTION', 'Loại Spec "As-Is (URL Survey)" đang ghi môi trường "Production" — chính sách khảo sát yêu cầu thực hiện trên Staging.');
+          report.error(envHostEntry.lineNo, 'ENV_PRODUCTION', 'Loại Spec "As-Is (URL Survey)" đang ghi môi trường "Production" — chính sách khảo sát bắt buộc thực hiện trên Staging.');
         }
       }
 
@@ -586,6 +675,37 @@ function lintSpecFile(filePath, options = {}) {
 
   const isFlowSpec = report.specType === 'Flow (E2E)' || (report.docId && report.docId.startsWith('FLOW-'));
 
+  checkHedgingAndVagueClaims(sections, isFlowSpec, report);
+
+  // 1b. Overview (§1) URL Production & 1 URL Route = 1 Screen Spec Check
+  if (!isFlowSpec) {
+    const sec1 = sections.find((s) => s.level === 2 && getSectionKey(s.title) === '1');
+    if (sec1) {
+      for (const tbl of extractTables(sec1.lines)) {
+        for (const r of tbl.rows) {
+          const label = (r.cells[0] || '').trim();
+          const val = (r.cells[1] || '').trim();
+          if (label === 'URL tham chiếu' && report.specType === 'As-Is (URL Survey)') {
+            if (BARE_PRODUCTION_HOST_REGEX.test(val)) {
+              report.error(r.lineNo, 'PROD_URL_FORBIDDEN', `§1 URL tham chiếu đang trỏ vào host Production ("${val}") — chỉ được khảo sát trên Staging.`);
+            }
+          }
+          if (label === 'URL Route & Query Params') {
+            const routeMatches = [...val.matchAll(/`(\/[a-z0-9_./-]+)(?:\?[^`]*)?`/gi)].map((m) => m[1].toLowerCase());
+            const distinctRoutes = new Set(routeMatches);
+            if (distinctRoutes.size > 1) {
+              report.warn(
+                r.lineNo,
+                'MULTI_ROUTE',
+                `§1 URL Route & Query Params đang chứa ${distinctRoutes.size} route khác nhau (${[...distinctRoutes].join(', ')}) — theo chuẩn "1 URL Route = 1 Screen Spec", hãy tách Screen Spec riêng cho từng URL route.`,
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
   // 2. Required Core Section Headings Check
   const presentH2Keys = new Set(
     sections.filter((s) => s.level === 2).map((s) => getSectionKey(s.title)).filter(Boolean),
@@ -593,16 +713,19 @@ function lintSpecFile(filePath, options = {}) {
   const requiredCoreKeys = isFlowSpec ? FLOW_CORE_SECTIONS : SCREEN_CORE_SECTIONS;
   for (const reqKey of requiredCoreKeys) {
     if (!presentH2Keys.has(reqKey)) {
-      report.error(1, 'MISSING_CORE_SECTION', `Thiếu mục Core bắt buộc "## ${reqKey}." (${isFlowSpec ? 'Flow Spec' : 'Screen Spec'} v2.1).`);
+      report.error(1, 'MISSING_CORE_SECTION', `Thiếu mục Core bắt buộc "## ${reqKey}." (${isFlowSpec ? 'Flow Spec' : 'Screen Spec'} ${templateVersion}).`);
     }
   }
 
   // 3. Collect Defined IDs & Validate Core Table Enums
   const definedIds = new Map(); // id -> { lineNo, sectionKey, deprecated }
+  const domOnlyIds = new Set(); // IDs whose definition carries [DOM-only]
   const fld41Numbers = [];
   const fld42Numbers = [];
+  const fld41Subsections = new Set();
   const constrainedFldIds = new Map(); // fldId -> { lineNo }
-  let hasSubmitButton = false;
+  const interactiveFldIds = new Map(); // fldId -> { lineNo }
+  let hasInteractiveEventAction = false;
   const issues = new Map(); // id -> { lineNo, type, impact, status, sectionKey }
 
   function registerId(id, lineNo, sectionKey, rawText) {
@@ -612,6 +735,9 @@ function lintSpecFile(filePath, options = {}) {
       return;
     }
     definedIds.set(id, { lineNo, sectionKey, deprecated });
+    if (/\[DOM-only\]/i.test(rawText)) {
+      domOnlyIds.add(id);
+    }
   }
 
   for (const sec of sections) {
@@ -661,6 +787,9 @@ function lintSpecFile(filePath, options = {}) {
         }
       }
     } else if (!isFlowSpec && (key === '4' || key.startsWith('4.1') || key === '4.2')) {
+      if (/^4\.1\.\d+/.test(key)) {
+        fld41Subsections.add(key);
+      }
       for (const tbl of extractTables(sec.lines)) {
         for (const r of tbl.rows) {
           if (/^FLD-\d+$/.test(r.cells[0])) {
@@ -682,11 +811,34 @@ function lintSpecFile(filePath, options = {}) {
               if (!isDeprecated) {
                 const typeVal = (r.cells[2] || '').trim();
                 const ruleVal = (r.cells[5] || '').trim();
-                if (/Submit\s*Button/i.test(typeVal)) {
-                  hasSubmitButton = true;
+                const isInputType = /\b(?:Text|Textarea|Input|Number|Date|Time|File|Select|Dropdown|Tag|Email|Password|URL|Search|Editor)\b/i.test(typeVal);
+                const isInteractiveType = isInputType || /\b(?:Checkbox|Radio|Button|Link|Toggle|CTA|Switch|Tab|Accordion)\b/i.test(typeVal);
+                const isReadonlyStatic = /\b(?:Readonly|Read-only|Heading|Static|Badge|Label|Display|Notice|Image|Table)\b/i.test(typeVal);
+
+                if (isInteractiveType && !isReadonlyStatic) {
+                  interactiveFldIds.set(r.cells[0], { lineNo: r.lineNo });
                 }
-                if (reqVal === 'Y' || /\b(?:len|range|fmt|ext|max-size|min-size):/i.test(ruleVal)) {
+
+                if (
+                  /Submit\s*Button/i.test(typeVal) ||
+                  (/(?:Button|Action|CTA)/i.test(typeVal) && /(?:submit|AJAX|POST|PUT|DELETE|lưu|gửi|xóa|tải|download|upload|§A)/i.test(ruleVal)) ||
+                  (/(?:Checkbox|Radio|Toggle|Select|Link)/i.test(typeVal) && /(?:AJAX|POST|PUT|DELETE|bất đồng bộ|§A)/i.test(ruleVal))
+                ) {
+                  hasInteractiveEventAction = true;
+                }
+
+                const hasValueConstraint = /\b(?:len|range|fmt|ext|max-size|min-size|min-count|max-count|forbid-chars):|\btrim:Y\b|\bfullwidth:(?:convert|reject)\b/i.test(ruleVal);
+                if (reqVal === 'Y' || hasValueConstraint) {
                   constrainedFldIds.set(r.cells[0], { lineNo: r.lineNo });
+                  // Check Hybrid DSL on:* / recover:* for constrained input fields
+                  if (isInputType && !/\bAS-\d+\b/.test(ruleVal)) {
+                    if (!/\bon:(?:change|input|blur|submit)\b/i.test(ruleVal)) {
+                      report.warn(r.lineNo, 'DSL_TIMING', `§4.1 (${r.cells[0]}): Field có ràng buộc nhưng thiếu thời điểm kiểm tra "on:change|input|blur|submit" trong Hybrid DSL.`);
+                    }
+                    if (/\b(?:Text|Textarea|Number|Email|Password|URL|Tag)\b/i.test(typeVal) && !/\brecover:(?:input|blur|submit)\b/i.test(ruleVal)) {
+                      report.warn(r.lineNo, 'DSL_TIMING', `§4.1 (${r.cells[0]}): Field nhập liệu có ràng buộc nhưng thiếu cơ chế hồi phục lỗi "recover:input|blur|submit" trong Hybrid DSL.`);
+                    }
+                  }
                 }
               }
             }
@@ -727,11 +879,54 @@ function lintSpecFile(filePath, options = {}) {
         }
       }
     } else if ((!isFlowSpec && key === '7') || (isFlowSpec && key === '4')) {
+      let currentAc = null;
+      const finalizeAc = (ac) => {
+        if (!ac || ac.deprecated) return;
+        if (!ac.hasGiven || !ac.hasWhen || !ac.hasThen) {
+          const missing = [];
+          if (!ac.hasGiven) missing.push('Given');
+          if (!ac.hasWhen) missing.push('When');
+          if (!ac.hasThen) missing.push('Then');
+          report.error(ac.lineNo, 'AC_SCHEMA', `§${key} (${ac.id}): Thiếu dòng bắt buộc ${missing.join(', ')}.`);
+        }
+      };
+
       for (const item of sec.lines) {
         if (item.inCodeBlock) continue;
         const m = item.text.match(/^\s*-\s*\*\*((?:E2E-)?AC-\d+)\b/);
-        if (m) registerId(m[1], item.lineNo, key, item.text);
+        if (m) {
+          finalizeAc(currentAc);
+          registerId(m[1], item.lineNo, key, item.text);
+          const isDeprecated = /\bDeprecated\b/i.test(item.text);
+          currentAc = { id: m[1], lineNo: item.lineNo, deprecated: isDeprecated, hasGiven: false, hasWhen: false, hasThen: false };
+
+          if (!isDeprecated) {
+            const typeMatch = item.text.match(/Loại:\s*`?([^`—\n]+?)`?(?:\s*—|$)/);
+            if (!typeMatch) {
+              report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Thiếu thuộc tính "Loại:" (${[...VALID_AC_TYPES].join(', ')}).`);
+            } else {
+              const acType = typeMatch[1].trim();
+              if (!VALID_AC_TYPES.has(acType)) {
+                report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Loại "${acType}" không hợp lệ (chỉ nhận: ${[...VALID_AC_TYPES].join(', ')}).`);
+              }
+            }
+            const prioMatch = item.text.match(/Priority:\s*`?([^`—\n]+?)`?(?:\s*—|$)/);
+            if (!prioMatch) {
+              report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Thiếu thuộc tính "Priority:" (High, Medium, Low).`);
+            } else {
+              const acPrio = prioMatch[1].trim();
+              if (!VALID_AC_PRIORITIES.has(acPrio)) {
+                report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Priority "${acPrio}" không hợp lệ (chỉ nhận: High, Medium, Low).`);
+              }
+            }
+          }
+        } else if (currentAc) {
+          if (/^\s*-\s*\*\*Given:\*\*\s*\S/.test(item.text)) currentAc.hasGiven = true;
+          if (/^\s*-\s*\*\*When:\*\*\s*\S/.test(item.text)) currentAc.hasWhen = true;
+          if (/^\s*-\s*\*\*Then:\*\*\s*\S/.test(item.text)) currentAc.hasThen = true;
+        }
       }
+      finalizeAc(currentAc);
     } else if (!isFlowSpec && key === 'D') {
       for (const tbl of extractTables(sec.lines)) {
         for (const r of tbl.rows) {
@@ -813,7 +1008,9 @@ function lintSpecFile(filePath, options = {}) {
   }
 
   const coveredTestDataFlds = new Set();
+  const coveredB1Refs = new Set();
   let hasSectionA = false;
+  let hasSectionB1 = false;
 
   for (const sec of sections) {
     const key = getSectionKey(sec.title);
@@ -874,18 +1071,33 @@ function lintSpecFile(filePath, options = {}) {
     }
 
     if (key === 'B.1') {
+      hasSectionB1 = true;
       for (const tbl of extractTables(sec.lines)) {
+        if (isV22 && tbl.expectedCols < 5) {
+          report.warn(
+            tbl.startLine,
+            'B1_COLS',
+            `§B.1 trong Spec ${templateVersion} nên đủ 5 cột Automation-Ready (Ref | Semantic Locator ưu tiên | Stable CSS Fallback | Widget / Interaction Trap | Wait / Sync Signal; hiện có ${tbl.expectedCols}).`,
+          );
+        }
         for (const r of tbl.rows) {
-          const fldId = (r.cells[0] || '').trim();
-          if (!/^FLD-\d+$/.test(fldId)) continue;
-          const def = definedIds.get(fldId);
-          if (!def || !def.sectionKey.startsWith('4')) {
-            report.error(r.lineNo, 'B1_SYNC', `§B.1: "${fldId}" không tồn tại trong §4.1 / §4.2.`);
-          } else if (def.deprecated) {
-            report.error(r.lineNo, 'B1_SYNC', `§B.1: "${fldId}" đã Deprecated ở §4.`);
+          if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-') continue;
+          const refId = (r.cells[0] || '').replace(/`/g, '').trim();
+          if (/^(?:FLD|ST|MSG)-\d+$/.test(refId)) {
+            const def = definedIds.get(refId);
+            const expectedPrefix = refId.startsWith('FLD-') ? '4' : refId.startsWith('ST-') ? '3' : '6';
+            if (!def || !def.sectionKey.startsWith(expectedPrefix)) {
+              report.error(r.lineNo, 'B1_SYNC', `§B.1: "${refId}" không tồn tại trong §${expectedPrefix}.`);
+            } else if (def.deprecated) {
+              report.error(r.lineNo, 'B1_SYNC', `§B.1: "${refId}" đã Deprecated ở §${expectedPrefix}.`);
+            } else {
+              coveredB1Refs.add(refId);
+            }
+          } else if (refId) {
+            validateRefsInText(refId, r.lineNo, '§B.1 (Ref)');
           }
           for (let ci = 1; ci < r.cells.length; ci += 1) {
-            validateRefsInText(r.cells[ci] || '', r.lineNo, `§B.1 (${fldId})`);
+            validateRefsInText(r.cells[ci] || '', r.lineNo, `§B.1 (${refId})`);
           }
         }
       }
@@ -964,7 +1176,27 @@ function lintSpecFile(filePath, options = {}) {
     }
   }
 
-  // Coverage checks for §4.3 (Test Data) and §A (Event → System Response)
+  // Coverage checks for §4.1 Region Split (>= 12 FLDs), §4.3 (Test Data), §A (Event → System Response) & §B.1
+  if (!isFlowSpec && fld41Numbers.length >= 12) {
+    if (fld41Subsections.size < 2) {
+      report.warn(
+        fld41Numbers[0].lineNo,
+        'REGION_SPLIT',
+        `§4.1 có ${fld41Numbers.length} FLD (≥ 12) nhưng chưa tách thành các tiểu mục vùng giao diện 4.1.1, 4.1.2... theo thứ tự từ trên xuống.`,
+      );
+    }
+    if (isV22) {
+      const sec4 = sections.find((s) => s.level === 2 && getSectionKey(s.title) === '4');
+      const sec4Text = sec4 ? sec4.lines.map((l) => l.text).join('\n') : '';
+      if (!/Bản đồ vùng UI|UI Region Map/i.test(sec4Text)) {
+        report.warn(
+          sec4 ? sec4.startLine : fld41Numbers[0].lineNo,
+          'REGION_SPLIT',
+          `§4 có ${fld41Numbers.length} FLD (≥ 12) — bản v2.2 cần có khối "Bản đồ vùng UI (UI Region Map)" gọn ở đầu §4 để Manual QA dễ định vị.`,
+        );
+      }
+    }
+  }
   if (!isFlowSpec && constrainedFldIds.size > 0) {
     const missingTestData = [];
     let firstMissingLine = 1;
@@ -982,8 +1214,25 @@ function lintSpecFile(filePath, options = {}) {
       );
     }
   }
-  if (!isFlowSpec && hasSubmitButton && !hasSectionA) {
-    report.warn(1, 'MISSING_EVENT_SECTION', '§4.1 có nút Submit nhưng tài liệu thiếu mục "## A. Event → System Response".');
+  if (!isFlowSpec && hasInteractiveEventAction && !hasSectionA) {
+    report.warn(1, 'MISSING_EVENT_SECTION', '§4.1 có nút/thao tác Submit hoặc gọi AJAX nhưng tài liệu thiếu mục "## A. Event → System Response".');
+  }
+  if (!isFlowSpec && isV22 && hasSectionB1 && interactiveFldIds.size > 0) {
+    const missingB1 = [];
+    let firstMissingLine = 1;
+    for (const [fldId, info] of interactiveFldIds.entries()) {
+      if (!coveredB1Refs.has(fldId)) {
+        if (missingB1.length === 0) firstMissingLine = info.lineNo;
+        missingB1.push(fldId);
+      }
+    }
+    if (missingB1.length > 0) {
+      report.warn(
+        firstMissingLine,
+        'B1_COVERAGE',
+        `§B.1 chưa bao phủ các interactive FLD ở §4.1: ${missingB1.join(', ')}.`,
+      );
+    }
   }
 
   // 5. Inline [OBS-xx] Check (Error vs Warning)
@@ -1026,7 +1275,7 @@ function lintSpecFile(filePath, options = {}) {
   if (options.withTc) {
     const tcPath = resolveTestcasePath(filePath);
     if (tcPath && fs.existsSync(tcPath)) {
-      lintTestcaseAgainstSpec(tcPath, report, issues);
+      lintTestcaseAgainstSpec(tcPath, report, issues, definedIds, domOnlyIds);
     } else {
       report.warn(1, 'TC_MISSING', `Không tìm thấy file Test Case tương ứng để đối chiếu (${tcPath || 'N/A'}).`);
     }
@@ -1048,7 +1297,7 @@ function resolveTestcasePath(specPath) {
   return siblingPath;
 }
 
-function lintTestcaseAgainstSpec(tcPath, specReport, issues) {
+function lintTestcaseAgainstSpec(tcPath, specReport, issues, definedIds = new Map(), domOnlyIds = new Set()) {
   const tcContent = fs.readFileSync(tcPath, 'utf8');
   const { sections } = parseMarkdownStructure(tcContent);
 
@@ -1124,9 +1373,16 @@ function lintTestcaseAgainstSpec(tcPath, specReport, issues) {
         }
       }
 
-      // Transitive check: flag Auto: Yes referencing an ID impacted by an unresolved OBS-Anomaly or AS
+      // Transitive check: flag Auto: Yes referencing an ID impacted by an unresolved OBS-Anomaly or AS, or marked [DOM-only]
       const specRefIds = new Set([...stripCrossDocRefs(note).matchAll(ID_TOKEN_REGEX)].map((m) => m[1]));
       for (const refId of specRefIds) {
+        if (domOnlyIds.has(refId)) {
+          specReport.error(
+            row.lineNo,
+            'TC_DOM_ONLY_BLOCK',
+            `[${path.basename(tcPath)}] ${tcId} đang đặt "Auto: Yes" nhưng trỏ vào ${refId} mang nhãn "[DOM-only]" (chưa verify runtime). Phải đặt "Auto: Blocked ([CL-xx], dom-only)".`,
+          );
+        }
         if (!anomalyImpactedIds.has(refId)) continue;
         for (const hit of anomalyImpactedIds.get(refId)) {
           if (directRefs.has(hit.issueId)) continue;
@@ -1139,6 +1395,25 @@ function lintTestcaseAgainstSpec(tcPath, specReport, issues) {
         }
       }
     }
+  }
+
+  // Coverage check: every active AC / E2E-AC / BR / MSG / DL / OP / OUT / CALC in Spec must be referenced in Test Case file
+  const tcMentionedIds = new Set([...stripCrossDocRefs(tcContent).matchAll(ID_TOKEN_REGEX)].map((m) => m[1]));
+  const uncoveredSpecIds = [];
+  for (const [id, meta] of definedIds.entries()) {
+    if (meta.deprecated) continue;
+    if (/^(?:E2E-AC|AC|BR|MSG|DL|OP|OUT|CALC)-\d+$/.test(id)) {
+      if (!tcMentionedIds.has(id)) {
+        uncoveredSpecIds.push(id);
+      }
+    }
+  }
+  if (uncoveredSpecIds.length > 0) {
+    specReport.warn(
+      1,
+      'TC_COVERAGE',
+      `[${path.basename(tcPath)}] Các mã Spec chưa được phủ/truy vết trong file Test Case: ${uncoveredSpecIds.join(', ')}.`,
+    );
   }
 }
 

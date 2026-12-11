@@ -1,4 +1,4 @@
-# Từ Vựng Chuẩn & Quy Tắc Đặc Tả (`v2.1` — Reference)
+# Từ Vựng Chuẩn & Quy Tắc Đặc Tả (`v2.2` — Reference)
 
 > Tài liệu tham chiếu chuẩn cho `/url-to-spec`. Chỉ đọc khi cần tra cứu quy tắc phân loại, Enum, Hybrid DSL hoặc vòng đời trạng thái; **không** sao chép hướng dẫn này vào file Spec đầu ra.
 
@@ -7,9 +7,16 @@
 ## 1. Phân Tầng Rủi Ro Màn Hình (Screen Tiers)
 | Tier | Tiêu chí chọn màn hình | Mức độ Spec áp dụng |
 |---|---|---|
-| **Tier 1 (Core)** | Liên quan doanh thu/thanh toán, lưu lượng cao, phức tạp (nhiều modal/tab/trạng thái), hay phát sinh bug Production hoặc hay sửa code | Full `v2.1` (Mức 1–2, kèm Flow Spec và các mục Optional/có điều kiện áp dụng như `§1.3`, `§4.3`, `§A`–`§F`) |
-| **Tier 2 (Phụ trợ)** | Màn hình cài đặt, quản lý phụ, form đơn giản, ít thay đổi | Mức 0 — ưu tiên Core (`§0`–`§8`) + `§4.3` (nếu có field nhập) + `§A` (nếu có submit/AJAX) + `§B.1` (nếu có kế hoạch Automation); bỏ các mục Optional khác không áp dụng |
-| **Tier 3 (Tĩnh)** | FAQ, điều khoản, trang thông báo đơn giản | **Không xuất Spec `v2.1`** — dừng lại đề xuất dùng Smoke checklist / kiểm tra HTTP 200 |
+| **Tier 1 (Core)** | Liên quan doanh thu/thanh toán, lưu lượng cao, phức tạp (nhiều modal/tab/trạng thái), hay phát sinh bug Production hoặc hay sửa code | Full `v2.2` (Mức 1–2, kèm Flow Spec và các mục Optional/có điều kiện áp dụng như `§1.3`, `§4.3`, `§A`–`§F`, `§B.1` 5 cột phủ đủ interactive `FLD`/`ST`/`MSG`) |
+| **Tier 2 (Phụ trợ)** | Màn hình cài đặt, quản lý phụ, form đơn giản, ít thay đổi | Mức 0 — ưu tiên Core (`§0`–`§8`) + `§4.3` (nếu có field nhập) + `§A` (nếu có submit/AJAX) + `§B.1` 5 cột (nếu có kế hoạch Automation); bỏ các mục Optional khác không áp dụng |
+| **Tier 3 (Tĩnh)** | FAQ, điều khoản, trang thông báo đơn giản | **Không xuất Spec `v2.2`** — dừng lại đề xuất dùng Smoke checklist / kiểm tra HTTP 200 |
+
+### 1.1 Ranh Giới `1 URL Route = 1 Screen Spec` (Đồng Bộ `1 Route = 1 Page Object`)
+| Trường hợp màn hình | Quy cách tổ chức Spec |
+|---|---|
+| 1 URL cố định (không mode) | **1 Screen Spec** |
+| Cùng 1 URL, đổi chế độ qua query param (`upload.php` vs `upload.php?mode=read&no=<id>`) hoặc Wizard nhiều bước trên cùng 1 URL | **1 Screen Spec** — ghi rõ tham số chuyển mode tại `§1.3` và tách cụm `4.1.x` |
+| Nhiều URL route khác nhau trong 1 luồng (`campaign.php` ➔ `confirm.php` ➔ `complete.php`) | **Tách mỗi URL thành 1 Screen Spec riêng** + tổng hợp bằng Flow Spec (`FLOW-...`) ở Mức 2 |
 
 ---
 
@@ -24,7 +31,7 @@
 | `§4.2 Cột dữ liệu` + `Hành vi danh sách` | **Optional** | Chỉ giữ khi màn hình có Table / List / Grid. |
 | `§4.3 Test Data & Boundary` | **Bắt buộc có điều kiện** | **Bắt buộc** cho mọi `FLD` ở `§4.1` có ràng buộc (`required=Y`, `len:`, `range:`, `fmt:`, `ext:`, `max-size:`…) — dùng dữ liệu giả, không chép dữ liệu thật. Được tách nhiều dòng cho cùng 1 `FLD` khi có ≥ 2 `MSG` khác nhau hoặc là File Upload cần tách biên Định dạng / Dung lượng / Kích thước / Hệ màu. Màn chỉ đọc không có field nhập ➔ bỏ hẳn. |
 | `§A. Event → System Response` | **Bắt buộc có điều kiện** | **Bắt buộc** khi màn hình có nút submit hoặc gọi AJAX/tương tác động; bỏ hẳn nếu màn hình chỉ đọc tĩnh. Cột cuối `Tác động dữ liệu / Quota / Email` bắt buộc điền (hoặc `Không có`). |
-| `§B. Ghi nhận kỹ thuật` (`B.1`, `B.2`) | **Optional** | Giữ tiểu mục nào có dữ liệu; bỏ tiểu mục trống. |
+| `§B. Ghi nhận kỹ thuật` (`B.1`, `B.2`) | **Bắt buộc có điều kiện / Optional** | `§B.1` **bắt buộc đủ 5 cột** với màn Tier 1 và mọi màn có kế hoạch Automation (phủ toàn bộ interactive `FLD` cốt lõi + `ST-xx`/`MSG-xx` container); giữ tiểu mục nào có dữ liệu, bỏ tiểu mục trống. |
 | `§C. Vòng đời trạng thái dữ liệu` | **Optional** | Chỉ giữ khi entity có ≥ 2 trạng thái chuyển tiếp. |
 | `§D. Ma trận Tải xuống & Hạn mức` | **Bắt buộc có điều kiện** | **Bắt buộc** với màn có thao tác tải tài nguyên / phân bổ hạn mức theo Role hoặc định dạng/kích thước (chi tiết domain đọc từ `project_profile.md §8`); mỗi dòng gắn mã `DL-xx`. Bỏ hẳn nếu màn không có tải xuống. |
 | `§E. Ma trận Thao tác Nội dung / Tác phẩm` | **Bắt buộc có điều kiện** | **Bắt buộc** với màn quản lý nội dung/tác phẩm có luồng Upload / Edit / Delete (chi tiết domain đọc từ `project_profile.md §8`); mỗi dòng gắn mã `OP-xx`. Không lặp bảng chuyển tiếp trạng thái của `§C`. Bỏ hẳn nếu không áp dụng. |
@@ -49,9 +56,9 @@
 | Ma trận Tải xuống & Hạn mức theo Role / Định dạng / Kích thước | **`§D` (`DL-xx`)** | Không lặp lại ở `§1.1`; `§1.1` chỉ tóm tắt quyền truy cập |
 | Ma trận Thao tác Nội dung / Tác phẩm (ràng buộc Upload / quyền Edit / nhánh Delete / dọn dẹp) | **`§E` (`OP-xx`)** | Không lặp lại bảng chuyển tiếp trạng thái của `§C` |
 | Cấu trúc File xuất (PDF/CSV/Excel), Email xác nhận & Bảng tính Giá/Thuế/Chiết khấu | **`§F` (`OUT-xx`, `CALC-xx`)** | Không nhét tự do vào `§5` hay `§4.1`; `§A` chỉ ghi tóm tắt sự kiện phát sinh rồi trỏ `OUT-xx`/`CALC-xx` |
-| DOM Hooks (Discovery Snapshot cho lần dựng POM đầu tiên) | **`§B.1`** | Không đưa selector vào `§4.1`; sau khi dựng POM, SSOT selector nằm ở code POM |
+| DOM Hooks, Semantic Locator ưu tiên, Interaction Trap & Wait/Sync Signal (Discovery Snapshot cho lần dựng POM đầu tiên) | **`§B.1`** *(5 cột)* | Không đưa selector vào `§4.1`; ưu tiên `getByRole > getByLabel > getByPlaceholder > getByText > getByTestId > css`; sau khi dựng POM, SSOT selector nằm ở code POM |
 
-*(Label, heading, tên nút, placeholder là text UI tĩnh — ghi ở bảng `§4.1`, không thuộc `§6`.)*
+*(Label, heading, tên nút, placeholder là text UI tĩnh — ghi ở bảng `§4.1`, không thuộc `§6`. Với UI không phải tiếng Việt, dùng định dạng song ngữ gọn `` `Label gốc` *(Nghĩa ngắn)* `` để member dễ đọc mà vẫn giữ 100% text gốc trong backtick. Nếu Select/Checkbox/Radio có **> 10 options**, tách khối danh sách liệt kê đủ 100% cặp `Label (value)` ngay dưới bảng `§4.1` — cấm rút gọn bằng `...` hoặc `v.v.`.)*
 
 ---
 
@@ -64,9 +71,10 @@
 - **Tiền tố ID trong file:**
   - `ST-xx` (`§3`), `FLD-xx` (`§4.1` & `§4.2` — **đánh liên tục toàn file, tuyệt đối không reset**), `BR-xx` (`§5`), `MSG-xx` (`§6`), `AC-xx` (`§7`), `E2E-AC-xx` (Flow `§4`), `AS-xx` & `OBS-xx` (`§8` / Flow `§5`), `DL-xx` (`§D`), `OP-xx` (`§E`), `OUT-xx` (`§F.1`), `CALC-xx` (`§F.2`).
 - **Tính bất biến:** Không đánh lại số ID cũ; chỉ thêm mới vào cuối dãy; ID bị bỏ giữ nguyên dòng và đánh dấu `Deprecated (v<x.y>, <lý do>)`. Nếu ý nghĩa đổi hẳn ➔ Deprecate ID cũ và tạo ID mới. `Ref` không được trỏ vào ID `Deprecated`.
-- **Cú pháp tham chiếu thống nhất:**
+- **Cú pháp tham chiếu & Nhãn nguồn bằng chứng thống nhất:**
   - `OBS-xx`: **bắt buộc dùng ngoặc vuông `[OBS-xx]`** khi gắn inline tại dòng `FLD`/`BR`/`MSG`/`AC`/`ST` tương ứng.
   - `AS-xx`: ghi trần **`AS-xx`** trong cột `Ref`/`Ảnh hưởng tới`, hoặc đặt trong ngoặc tròn **`(AS-xx)`** khi nhắc trong câu văn bản. **Không** gán `AS-xx` vào `Ref` của `AC-xx` đã kiểm chứng độc lập (gây block oan Automation).
+  - **`[DOM-only]` (Nhãn ngoại lệ — chống nhầm Dead JS Code với Runtime):** Mặc định mọi dòng không gắn nhãn đều hiểu là đã **quan sát & kiểm chứng thực tế tại runtime** trên trình duyệt. **Chỉ gắn nhãn `[DOM-only]`** ngay tại dòng `ST`/`FLD`/`BR`/`MSG`/`§A` nào chỉ đọc được từ DOM ẩn hoặc script tĩnh mà **chưa kích hoạt thực tế ở runtime** — đồng thời bắt buộc đi kèm `AS-xx` (nếu thiếu điều kiện kích hoạt) hoặc `[OBS-xx]` `OBS-Anomaly` (nếu đã thử đúng điều kiện UI mà dead handler không chạy). Trong `/spec-to-testcase`, mọi TC phụ thuộc mục `[DOM-only]` bắt buộc đặt **`Auto: Blocked ([CL-xx], dom-only)`**.
 
 ---
 
@@ -113,8 +121,8 @@
 
 ## 7. Hybrid DSL Cho Cột `Quy tắc / Hành vi cấp field` (`§4.1`)
 Dùng bộ từ khóa gọn cho ràng buộc phổ biến kết hợp mô tả tiếng Việt ngắn cho rule phức tạp và hành vi kích hoạt của Button/Link (không ép DSL cứng gây khó đọc):
-- **Ràng buộc giá trị:** `len:min-max` (VD: `len:1-25`), `range:min-max` (VD: `range:1-50`), `fmt:email|url|date|int|decimal`, `trim:Y|N`, `ext:jpg,png,eps`, `max-size:10MB`, `readonly`, `disabled`.
-- **Thời điểm & hành vi validate (bắt buộc ghi khi có validation):** `on:change|input|blur|submit`, `block-input:Y|N` *(có chặn nhập vượt ngưỡng không)*, `clear-on-err:Y|N` *(có tự xóa input/file khi sai không)*, `recover:input|blur|submit` *(sửa lại đúng thì lỗi tắt ngay hay sau lần submit kế tiếp)*.
+- **Ràng buộc giá trị:** `len:min-max` (VD: `len:1-25`), `range:min-max` (VD: `range:1-50`), `min-count:N`, `max-count:N` (VD: số tag/category/item chọn), `fmt:email|url|date|int|decimal`, `trim:Y|N`, `fullwidth:allow|convert|reject`, `forbid-chars:...`, `ext:jpg,png,eps`, `max-size:10MB`, `readonly`, `disabled`.
+- **Thời điểm & hành vi validate (bắt buộc ghi khi có validation; chỉ ghi khi đã probe thực tế, chưa thử ghi `AS-xx`):** `on:change|input|blur|submit`, `block-input:Y|N` *(có chặn nhập vượt ngưỡng không)*, `clear-on-err:Y|N` *(có tự xóa input/file khi sai không)*, `recover:input|blur|submit` *(sửa lại đúng thì lỗi tắt ngay hay sau lần submit kế tiếp)*.
 - Ví dụ field nhập liệu: `len:1-25; trim:Y; on:input+submit; block-input:N; recover:input; đếm cả ký tự full-width, vượt 25 đổi bộ đếm sang cảnh báo`.
 - Ví dụ file upload: `ext:jpg; max-size:10MB; on:change+submit; clear-on-err:Y; vượt 10MB bật cảnh báo ngay lúc chọn và xóa file`.
 - Ví dụ Button/Link: `Click gọi lưu cấu hình và khóa nút trong lúc chờ phản hồi` hoặc `Điều hướng cùng tab sang màn sửa; chỉ hiển thị khi bản ghi ở trạng thái cho phép sửa`.

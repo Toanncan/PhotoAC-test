@@ -23,9 +23,10 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9
 ## 1. Đọc Profile, Lọc phạm vi & Xác định phân vùng đích
 - Đọc `.agent/rules/project_profile.md` để nắm thư mục app/site đích, bảng phân vùng Role & Playwright Projects (`§2`), chuẩn ngôn ngữ/step (`§3`) và quy tắc nghiệp vụ đặc thù (`§4`).
 - Đọc file Test Case và file Spec tham chiếu.
+- **Spec Baseline Gate (Bắt buộc với Spec `v2.1` / `v2.2`):** Kiểm tra dòng `Trạng thái` ở `§0` của Spec tham chiếu (và dòng `Spec Source` ở đầu file Test Case). Nếu Spec vẫn đang là **`Draft`** hoặc **`Reviewed`** (chưa chốt `Approved-Baseline` / `Approved-Confirmed`), **cảnh báo rõ và xác nhận với user** trước khi sinh mã Automation (trừ khi user đã chỉ định rõ viết nháp từ `Draft`).
 - **Lọc theo cờ Automation trong cột `Note`:**
   - **Chỉ chuyển đổi các Test Case có nhãn `Auto: Yes`** *(bao gồm các case Regression Baseline có chú thích `OBS-xx (Baseline)` thuộc loại `OBS-Legacy`)*.
-  - **Bỏ qua** các case `Auto: Manual-Only`, `Auto: Blocked (...)` *(kể cả `known-issue: OBS-xx`, `Won't Fix` — tuyệt đối không tự bịa assertion hoặc khóa bug vào bộ hồi quy tự động)* và `Auto: Deprecated`. Liệt kê danh sách case đã bỏ qua trong báo cáo cuối.
+  - **Bỏ qua** các case `Auto: Manual-Only`, `Auto: Blocked (...)` *(kể cả `known-issue: OBS-xx`, `dom-only`, `Won't Fix` — tuyệt đối không tự bịa assertion hoặc khóa bug/dead code vào bộ hồi quy tự động)* và `Auto: Deprecated`. Liệt kê danh sách case đã bỏ qua trong báo cáo cuối.
   - Nếu file `.spec.ts` hiện có vẫn còn chứa test mang `Test Case ID` đã bị đánh dấu `Auto: Deprecated` trong file Test Case mới ➔ **báo rõ cho user** để quyết định gỡ hoặc skip thay vì âm thầm giữ lại.
 - **Phân vùng file `.spec.ts` đích (Ưu tiên Desktop):**
   - Đặt file spec đúng thư mục Role khai báo trong `.agent/rules/project_profile.md §2` (không lặp tên role trong tên file, **TUYỆT ĐỐI KHÔNG tạo thư mục `src/tests/e2e/`**).
@@ -47,7 +48,8 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9
   - **Không sao chép anti-pattern từ file cũ trong repo** (như gắn `@smoke`/`@role` trong `describe`/title, `allure.tag('ui')`, hoặc assertion lỏng `expect(a || b).toBeTruthy()`). Luôn lấy `automation_rules.md` và `project_profile.md` làm chuẩn duy nhất.
 
 ## 3. Xác minh DOM thực tế trước khi code (Zero Guessing)
-- Đối chiếu các selector gợi ý trong Spec với Page Object hiện có:
+- Đối chiếu các selector gợi ý và ghi chú testability trong Spec với Page Object hiện có:
+  - Spec `v2.2`: đọc trực tiếp **Phụ lục `B.1` (5 cột: `Ref`, `Semantic Locator ưu tiên`, `Stable CSS Fallback`, `Widget / Interaction Trap`, `Wait / Sync Signal`)** ánh xạ cho `FLD`/`ST`/`MSG`, và đọc **`Testability & Blockers` (`§2`)** để thiết lập sẵn `enableAdBlocker`, mock API (`is_enable_search`), `mode: 'serial'`, `frameLocator`, hoặc xử lý `label[for]` intercept / native dialog.
   - Spec `v2.1`: đọc từ **Phụ lục `B.1` (`DOM Hooks` — Discovery Snapshot)** ánh xạ theo `FLD-xx`.
   - Spec `v2`: đọc từ cột `DOM Hook` ở Mục `4` và Phụ lục `B`.
   - Spec cũ: đọc từ Mục `3` & Mục `5`.

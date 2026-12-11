@@ -1,4 +1,4 @@
-# Checklist Khảo Sát Chi Tiết Theo Loại Component (`v2.1` — Reference)
+# Checklist Khảo Sát Chi Tiết Theo Loại Component (`v2.2` — Reference)
 
 > Tra cứu nhanh khi gặp loại thành phần tương ứng trên trình duyệt (chỉ nạp khi cần; chỉ ghi vào Spec những gì áp dụng và quan sát được, bỏ qua dòng không áp dụng).
 
@@ -7,15 +7,17 @@
 ## 1. Component Cơ Bản
 | Loại field | Cần kiểm tra / ghi nhận |
 |---|---|
-| Text / Textarea | `required` (dấu `*` vs chặn thực tế), `maxlength`/`minlength`, placeholder, `trim` khoảng trắng đầu-cuối & toàn khoảng trắng (kể cả full-width `\u3000`), ký tự đặc biệt/HTML, bộ đếm ký tự, `Enter`/IME |
-| Number | `min`/`max`/`step`, nhập chữ, số âm / `0` / thập phân, dấu phân cách hàng nghìn, số full-width |
+| Text / Textarea | `required` (dấu `*` vs chặn thực tế), `maxlength`/`minlength`, placeholder, `trim` khoảng trắng đầu-cuối & toàn khoảng trắng (kể cả full-width `\u3000`), quy tắc đếm CJK/full-width (`1` hay `2` ký tự) & có auto-convert full-width ➔ half-width không, ký tự đặc biệt/HTML, bộ đếm & text gợi ý động nguyên văn, `Enter`/IME |
+| Number | `min`/`max`/`step`, nhập chữ, số âm / `0` / thập phân, dấu phân cách hàng nghìn, số full-width (`１２３` có tự đổi sang `123` hay bị từ chối) |
 | Date / Time | Định dạng hiển thị, `min`/`max`, quá khứ/tương lai, múi giờ, nhập tay hay chỉ chọn picker |
 | File upload | `accept`, giới hạn dung lượng/số lượng, file sai định dạng, hiển thị tên/preview, xóa/đổi file, tiến trình tải lên |
-| Select / Dropdown | Toàn bộ options, giá trị mặc định, option `disabled`, phụ thuộc field khác (cascading) |
-| Checkbox / Radio | Mặc định, bắt buộc chọn, loại trừ lẫn nhau, hiệu ứng ẩn/hiện field khác |
+| Select / Dropdown | Toàn bộ options dạng `Label (value)` (>10 options tách khối dưới bảng `§4.1`, cấm `...`), giá trị mặc định, option `disabled`, phụ thuộc field khác (cascading) |
+| Checkbox / Radio | Mặc định, bắt buộc chọn, loại trừ lẫn nhau, hiệu ứng ẩn/hiện field khác, kiểm tra bẫy `label[for]` che `<input>` (Bootstrap `custom-control`) |
 | Button / CTA | Điều kiện enable/disable, trạng thái loading khi xử lý, double-click, hành vi kích hoạt / điều hướng (ghi gọn ở `§4.1` & chi tiết ở `§A`) |
 | Link | URL đích, cùng tab hay `target="_blank"`, link ngoài, điều kiện hiển thị |
 | Table / List | Cột, Kiểu dữ liệu, Format, Sort (`Y`/`N`), Default sort, Filter/Search, Pagination/Page size, Empty state (0 dữ liệu & tìm không có kết quả) |
+| Modal / Dialog / Popover | Trigger mở, đủ 4 cơ chế đóng (`×` / `Cancel` / click backdrop / phím `ESC`), đóng rồi mở lại có **giữ hay reset** dữ liệu form, phân biệt Bootstrap Modal vs Native `window.alert()`/`window.confirm()` (ghi nguyên văn text), kiểm tra `iframe` bên trong |
+| Form Error Presentation | Báo đồng loạt mọi lỗi hay dừng ở lỗi đầu tiên, có auto-scroll/focus tới field lỗi không, có bật modal tổng hợp lỗi (vd `#modal-error`) hay tô màu nền vùng lỗi không, hành vi `recover` khi sửa lại hợp lệ |
 
 ---
 
@@ -30,6 +32,7 @@
 | Tab / Accordion | Tab mặc định, chuyển tab có đổi URL hash/query không, có tải dữ liệu lazy theo tab không, dữ liệu form ở tab cũ có giữ khi chuyển tab không, cho mở nhiều accordion cùng lúc hay chỉ 1 |
 | Chart / Biểu đồ | Loại biểu đồ, trục X/Y & đơn vị, tooltip khi hover, bật/tắt legend, bộ lọc thời gian tác động lên chart, trạng thái không có dữ liệu (`0`) |
 | Trường tính toán (Calculated Field) | **Bắt buộc ghi rõ công thức tính**, quy tắc làm tròn (lên/xuống/tới đơn vị tiền tệ), thời điểm cập nhật lại (realtime vs sau submit), và **1 ví dụ cụ thể `input → output`** *(dùng số liệu giả, không chép dữ liệu runtime thật)* |
+| Automation Interaction Traps (ghi `§B.1`) | Bắt buộc phát hiện và ghi chú: `label[for]` che `<input>` (Bootstrap `custom-control`), hidden input cần sự kiện `keyup`/`change` (như `jpostal`), wrapper widget (`Select2`, `jQuery Tag Editor`), `iframe`, overlay `pointer-events: none` / `bg-opacity`, native `alert`/`confirm` |
 
 ---
 

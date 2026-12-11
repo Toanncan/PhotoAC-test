@@ -4,7 +4,7 @@
 | Mục | Giá trị |
 |---|---|
 | Mã tài liệu | {{doc_id}} |
-| Template version | v2.1 |
+| Template version | v2.2 |
 | Spec version | 1.0 |
 | Loại Spec | {{spec_type}} |
 | Trạng thái | Draft |
@@ -27,7 +27,9 @@
 |---|---|
 | URL tham chiếu | `{{url}}` |
 | URL Route & Query Params | `{{route_query}}` |
+| Page Title / H1 & Header State | {{page_title_header_state}} |
 | Role khảo sát | {{roles}} |
+| Điều kiện hệ thống lúc khảo sát (Survey Context) | {{survey_context}} |
 | Mục đích chức năng | {{purpose}} |
 | Đường vào (Entry point) | {{entry_point}} |
 | Console/Network | {{console_network}} |
@@ -57,6 +59,7 @@
 | Tài sản / File / Dữ liệu test cần chuẩn bị | {{test_assets}} |
 | Dữ liệu đã tạo/đổi khi khảo sát & cách dọn | {{created_changed_data}} |
 | Tác dụng phụ đã kích hoạt (email, thông báo, webhook) | {{side_effects}} |
+| Lưu ý khả năng tự động hóa (Testability & Blockers) | {{testability_blockers}} |
 
 ## 3. Luồng người dùng & Trạng thái màn hình (User Flow & UI States)
 **Happy Path** *(Chi tiết nghiệm thu: {{happy_path_ac_ref}})*:
@@ -76,6 +79,10 @@
 | Session hết hạn | {{session_result}} | {{session_ref}} |
 
 ## 4. Đặc tả thành phần & Trường dữ liệu (UI & Field Specifications)
+**Bản đồ vùng UI (UI Region Map):**
+- `4.1.1` {{region_1_summary}}
+- `4.1.2` {{region_2_summary}}
+
 ### 4.1 Thành phần / Trường
 | ID | Label gốc trên UI | Loại | Bắt buộc | Mặc định / Options | Quy tắc / Hành vi cấp field |
 |---|---|---|---|---|---|
@@ -124,10 +131,10 @@
 | {{trigger_fld}} | {{ui_response}} | {{network}} | {{persisted}} | {{data_impact}} |
 
 ## B. Ghi nhận kỹ thuật (Technical Notes)
-### B.1 DOM Hooks
-| FLD | DOM Hook bền vững | Ghi chú |
-|---|---|---|
-| {{fld_id}} | `{{dom_hook}}` | {{note}} |
+### B.1 DOM Hooks (Automation-Ready Discovery Snapshot)
+| Ref (FLD/ST/MSG) | Semantic Locator ưu tiên | Stable CSS Fallback | Widget / Interaction Trap | Wait / Sync Signal |
+|---|---|---|---|---|
+| {{ref_id}} | `{{semantic_locator}}` | `{{css_fallback}}` | {{interaction_trap}} | {{wait_signal}} |
 
 ### B.2 Endpoint & Hệ thống
 | Loại | Nội dung |
