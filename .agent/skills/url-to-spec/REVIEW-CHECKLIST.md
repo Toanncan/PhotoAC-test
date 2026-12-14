@@ -1,57 +1,51 @@
-# Checklist Nghiệm Thu Spec (`Draft` ➔ `Reviewed`) — Dành Cho QA Reviewer
+# Checklist Nghiệm Thu Spec (`Draft` ➔ `Reviewed`) — Dành Cho QA Reviewer (`v2.4`)
 
-> Dùng khi QA Reviewer kiểm tra file Spec `v2.1` / `v2.2` do AI Agent hoặc QA khảo sát xuất ra trước khi chuyển trạng thái từ `Draft` sang `Reviewed` (và QA Lead duyệt `Approved-Baseline`).
+> Dùng khi QA Reviewer kiểm tra file Spec `v2.4` (hoặc tương thích ngược `v2.1`–`v2.3`) cùng Technical & DOM Companion `_dom/<slug>-dom.md` trước khi chuyển trạng thái `Draft` ➔ `Reviewed` (và QA Lead duyệt `Approved-Baseline`).
 
 ---
 
 ## 1. Quy Trình Verify Mù Phân Tầng (Stratified Blind Verification — Bắt Buộc)
 1. **Độc lập Review & Đối chiếu PR:**
-   - **QA Reviewer bắt buộc phải là người độc lập** với người chạy agent / người khảo sát Spec.
-   - Đọc khối **`Coverage Summary`** được dán trên mô tả PR để nắm rõ những `FLD`/`MSG` nào agent đã tương tác và thành phần nào bị bỏ qua kèm lý do.
+   - **QA Reviewer bắt buộc là người độc lập** với người chạy agent / người khảo sát Spec.
+   - Đọc khối **`Coverage & Run Summary`** trên mô tả PR để nắm Survey Context lúc khảo sát, dữ liệu đã tạo/khôi phục và tỷ lệ runtime vs `[DOM-only]`.
 2. **Chạy Linter tự động trước khi đọc sâu:**
    ```bash
    node scripts/lint-specs.mjs <path-to-spec> --strict
    ```
-   Bắt buộc đạt **0 Error** (và xử lý hết các Warning hợp lệ) trước khi tiếp tục review nghiệp vụ.
+   Bắt buộc đạt **0 Error, 0 Warning** *(tự động kiểm tra chéo cả `-spec.md` và `_dom/<slug>-dom.md`)*.
 3. **Kiểm chứng mù lấy mẫu phân tầng trực tiếp trên trình duyệt:**
-   - Mở URL tham chiếu ở `§1` trên đúng môi trường & Role ghi ở `§0`/`§1`.
-   - **Ngưỡng lấy mẫu bắt buộc:** Kiểm tra **100% các field/MSG rủi ro cao** (validation phức tạp, tính toán, phân quyền, nút submit/xóa, conditional field) + chọn ngẫu nhiên phần còn lại sao cho đạt **≥ 20% và tối thiểu ≥ 3 field** *(hoặc kiểm tra **100%** nếu Spec có `≤ 10` field)*:
-     - Label UI gốc, placeholder, options và text thông báo nguyên văn khớp **100%** (đặc biệt ký tự Kanji/Katakana tiếng Nhật).
-     - `Bắt buộc = Y` khớp hành vi chặn thực tế (không tin mù dấu `*`).
-     - Cột `Nguồn (Client/Server)` ở `§6` khớp quan sát tab Network.
-   - Rà nhanh toàn bộ vùng UI và đối chiếu với `Coverage Summary` trên PR xem có **field/nút/link lõi nào bị bỏ sót** không.
+   - Mở URL tham chiếu ở `§1` trên đúng môi trường Staging & Role ghi ở `§0`/`§1`.
+   - **Ngưỡng lấy mẫu:** Kiểm tra **100% thành phần rủi ro cao** (validation phức tạp, tính toán, phân quyền, nút submit/xóa, conditional field) + chọn ngẫu nhiên phần còn lại đạt **≥ 20% và tối thiểu ≥ 3 hạng mục**:
+     - Label UI gốc, options, trường chỉ đọc (`§4.2`) và text `MSG-xx` nguyên văn khớp **100%** (đặc biệt Kanji/Katakana tiếng Nhật).
+     - `Bắt buộc = Y` khớp hành vi chặn thực tế; `Nguồn (Client/Server)` ở `§6` khớp tab Network.
 
 ---
 
-## 2. Checklist Rà Soát Nghiệp Vụ
-- [ ] **Phạm vi, Ranh giới Route & Thông tin `§0`/`§1`:** Đủ 14 dòng `§0`, đúng môi trường/host/viewport; **đúng `1 URL Route = 1 Screen Spec`** (không nhồi nhiều URL khác route vào 1 file); `§1` có đủ `Page Title / H1 & Header State` và `Survey Context` (Feature flags/Campaign/Data shape lúc khảo sát); `Ngoài phạm vi` và `Chưa khảo sát được` rõ ràng; không lẫn PII/credential người dùng thật (thông tin pháp nhân công khai cố định trên giao diện/hóa đơn được phép giữ nguyên).
-- [ ] **Phân quyền `§1.1`, Liên kết `§1.2` & Query/Mode `§1.3`:** Đủ mọi Role (và Sub-state nếu hành vi khác biệt); Role chưa kiểm chứng ghi rõ `(AS-xx)`; mọi màn đích có đủ `Cách mở`, `Data truyền`, `Back/Cancel`; nếu có Query Params hoặc Multi-Mode trên 1 URL phải có `§1.3` ghi kết quả **đã probe thực tế** (chưa thử ghi `AS-xx`, cấm viết mơ hồ `hoặc ...`).
-- [ ] **An toàn dữ liệu & Testability `§2`:** Ghi đủ tài khoản, trạng thái dữ liệu, danh sách tài sản/file test cần chuẩn bị, dữ liệu cần dọn, tác dụng phụ (email/webhook), Legacy Data (nếu có) và dòng **`Testability & Blockers`** (AdBlocker, Mock API, CAPTCHA, Native Dialog, Iframe, `serial`).
-- [ ] **Chống Spec Drift (SSOT) & Element Accounting:** Đối chiếu `Coverage Summary` trên PR xác nhận đã thực hiện **Element Accounting** (không bỏ sót control ở nửa dưới trang); `§3` chỉ tóm tắt 2–4 bước; validation/boundary cấp field nằm ở `§4.1` và `§6`, không viết lặp lại vào `§7` (`AC`); `§E` không lặp bảng chuyển tiếp trạng thái của `§C`.
-- [ ] **Độ chính xác `§4.1`/`§4.2`, Timing/Order, Option Lists & `§C`:** Label gốc giữ nguyên 100% trong backtick (có thể kèm nghĩa tiếng Việt ngắn trong ngoặc nghiêng); Hybrid DSL ghi đủ `on:*`/`recover:*` (chỉ khẳng định sau khi probe thật); option list `> 10` mục được liệt kê đủ 100% `Label (value)` (cấm cắt `...`); form có ≥ 2 lớp kiểm tra có `BR-xx` về Validation Order & Error Presentation ở `§5`; màn ≥ 12 `FLD` có **UI Region Map** và tách `4.1.x` kèm mô tả vị trí; `FLD-xx` liên tục toàn file; đủ `Hành vi danh sách` (nếu có Table/List); Phụ lục `C` cột 4 mô tả đúng **hành động cho phép tại trạng thái đích**.
-- [ ] **Phân loại đúng 3 nhãn `§8` & Nhãn `[DOM-only]` (Chống khóa bug & Dead JS Code):**
-  - Hành vi cũ ổn định lâu năm ➔ `OBS-Legacy` (được giữ làm Baseline).
-  - Nghi bug / HTTP 5xx / UI lệch Server Code / dấu `*` lệch chặn thực tế / dead JS handler không chạy trên UI ➔ `OBS-Anomaly` (gắn `[OBS-xx]` inline).
-  - Logic ẩn không quan sát được qua UI ➔ `AS`.
-  - Nhánh/message chỉ đọc được từ DOM ẩn hoặc JS tĩnh chưa kích hoạt runtime ➔ bắt buộc gắn **`[DOM-only]`** + `AS-xx` (để `spec-to-testcase` khóa `Auto: Blocked`, không biến thành `Auto: Yes`).
-- [ ] **Không block oan Automation:** Kiểm tra cột `Ảnh hưởng tới` ở `§8` và `Ref` ở `§7` — đảm bảo `AS-xx` không trỏ nhầm vào `AC-xx` đã kiểm chứng độc lập (VD: `AS` về email hoặc Role khác không được dính vào `AC` Happy Path UI chính).
-- [ ] **Chống Hallucination & Hedging:** Không có từ khóa đoán mò (`hoặc`, `có thể`, `TBD`, `v.v.`, `...` cắt options); không có rule backend, giới hạn ký tự hay hành vi phân quyền nào được khẳng định mà không có bằng chứng quan sát UI hoặc nguồn White-box (`§B.2`).
-- [ ] **Đủ cho Manual QA & Automation QA:** `§1.1` đủ các Role & Sub-state áp dụng; mọi modal/banner có đủ trigger, 4 cơ chế đóng (`×`/Cancel/backdrop/`ESC`), giữ/reset form & cơ chế nhớ trạng thái; `§4.3` ánh xạ 1-1 giá trị cụ thể tới `MSG`/`ST` cho mọi FLD có ràng buộc; `§A` đủ 5 cột có tác động dữ liệu; **`§B.1` đủ 5 cột** (Semantic Locator ưu tiên + CSS fallback + Interaction Trap + Wait Signal) phủ interactive `FLD`, `ST` và `MSG` container; có `§D`/`§E`/`§F` khi áp dụng.
-- [ ] **Tuân thủ môi trường & dữ liệu:** Host `§0` là Staging đúng site; thao tác Download chỉ trên tác phẩm của tác giả chỉ định trong `project_profile.md §8.1`; thao tác tạo/sửa/xóa chỉ trên tài khoản test theo phạm vi `project_profile.md §8.2`; không có credential/PII; không có tham chiếu PO.
-- [ ] **Mục Core rỗng đúng chuẩn:** Nếu `§5`/`§6`/`§8` thực sự trống, ghi đúng `Không có (đã rà soát)` — không dùng `N/A`.
-- [ ] **Cập nhật Changelog đúng quy tắc:** Khi duyệt xong, thêm dòng `[review]` vào bảng Changelog ở `§0`, **giữ nguyên `Spec version`**, điền `Review (Người, ngày)` và đổi `Trạng thái` thành `Reviewed` (sau đó QA Lead chốt `Approved-Baseline`).
+## 2. Checklist Rà Soát Nghiệp Vụ & Tính Dễ Dùng (`v2.4` Tester-First Lean)
+- [ ] **Đọc hiểu trong 3–5 phút & Dual Size Budget (`1 Spec + 1 DOM`):** File Business Spec gọn mà đủ ý (`≤ 280 dòng` & `≤ 38 KB`, `≤ 28 nhóm FLD` ở `§4.1`, đã tính hệ số UTF-8 Việt–Nhật; không tách Feature Slice thừa trừ Mega-SPA); không có ô bảng "bức tường chữ"; Happy Path (`§3`) và `AC-xx` (`§7`) viết tự nhiên bằng tên UI gốc, không spam mã `FLD-xx` trong câu văn.
+- [ ] **Sạch 100% khỏi kỹ thuật, không rơi nghiệp vụ sang `_dom/` & Kỷ luật ID:**
+  - Không còn CSS selector, thuộc tính CSS, tên hàm JS, raw HTTP endpoint (`§A`), `value` HTML nội bộ ở `§8`, cú pháp Hybrid DSL (`on:*`/`recover:*`/`trim:*`), thông số Automation (`httpCredentials`, `mode: 'serial'`, third-party noise), lỗi DOM ẩn (`duplicate id`, typo markup) hay nhật ký phiên khảo sát (`Survey Context`) trong Spec nghiệp vụ; không bỏ trống số thứ tự ID không giải thích.
+  - Manual Tester đọc **chỉ Business Spec** nắm đủ nghiệp vụ (nội dung bên trong accordion/popover, ánh xạ query param `§1.3`, phạm vi tìm kiếm modal, định dạng file tải về & quy tắc quota), không phải mở `_dom/` để tìm quy tắc nghiệp vụ.
+- [ ] **Chống lặp chéo (SSOT):** Không lặp State Preservation giữa `§1.3` và `§4.2`; không lặp `AS-xx` vào `§1`; không giữ `§C` nếu Decision Table ở `§5` đã phủ đủ trạng thái & hành động; không để mục rỗng ghi `N/A`.
+- [ ] **Đầy đủ nghiệp vụ cho Manual QA (`§1`–`§7`):**
+  - `§1.1` phủ đủ Role/Sub-state; `§1.3` tách mỗi query param 1 dòng riêng, ánh xạ rõ nhãn UI ↔ giá trị param và quy tắc ghép chiều (không nhét `mode=` redirect nội bộ).
+  - `§2` nêu rõ tài khoản, dữ liệu cần chuẩn bị và cảnh báo thao tác không hoàn tác (tránh Tester làm hỏng data Staging).
+  - `§4.1` nhóm control theo chức năng hợp lý, ghi tiếng Việt rõ ràng; không khẳng định *"không giới hạn độ dài"* chỉ vì thiếu HTML `maxlength`; `§4.2` đủ nhãn tiếng Nhật gốc của các trường chỉ đọc cần đối chiếu (bao gồm cấu trúc bên trong các accordion/popover hiển thị dữ liệu).
+  - `§5` có **Decision Table mini** khi quy tắc phụ thuộc ≥ 2 biến; `§6` giữ nguyên 100% text UI gốc.
+  - `§7` mỗi `AC-xx` tập trung **1 mục tiêu rõ ràng** (không nhồi 5–6 chức năng vào 1 dòng) và **0 hành vi `OBS-Anomaly`** trong cột Kịch bản/`Then`.
+- [ ] **Chuẩn `§8` (`1 OBS = 1 vấn đề`, Tester-facing & `Scoped Impact`) và `[DOM-only]`:**
+  - `§8` chỉ chứa **Bug UI người dùng nhìn thấy (`OBS-Anomaly`/`OBS-Legacy`)** và **Giả định nghiệp vụ (`AS`)**, viết ngắn `Thực tế vs Kỳ vọng`, điền `Severity` & `Scoped Impact` (`ID` vs `ID (nhánh ...)`).
+  - Mọi nhánh DOM/JS tĩnh chưa chạy runtime gắn `[DOM-only]` + `AS-xx` (hoặc `OBS-Anomaly` nếu dead handler).
+- [ ] **Technical & DOM Companion (`_dom/<slug>-dom.md` cho Tier 1 / Automation):**
+  - Đủ 4 mục: (1) `SCOPE-xx` (`LIST-ITEM`/Modal), (2) 100% atomic DOM Hooks (kể cả sub-controls đã nhóm ở Spec + 100% radio `id`/`value` + Read-Only `§4.2` + `ST`/`MSG`), (3) `API/Network & Mutation Repeatability` (`Read-Only`/`Reversible`/`Self-Seeded`/`Irreversible-Depleting`), (4) `Automation Testability, DOM Hygiene (TECH-xx) & Dev Bug Notes` ánh xạ 1-1 tới `OBS-xx`.
+- [ ] **Tuân thủ môi trường, Data Preservation & Changelog:** Host Staging đúng site, không PII/credential, không tham chiếu PO; xác nhận không đẩy tổng bản ghi Staging xuống sát/dưới ngưỡng phân trang và đã khôi phục trạng thái đảo ngược được; khi duyệt thêm dòng `[review]` vào Changelog (`§0`, giữ nguyên `Spec version`) và đổi `Trạng thái` sang `Reviewed` ➔ `Approved-Baseline`.
 
 ---
 
-## 3. Quy Ước Evidence (Ảnh Chụp Màn Hình)
-- **KHÔNG commit ảnh screenshot vào Git repo** (tránh phình dung lượng kho mã nguồn).
-- Khi phát hiện **`OBS-Anomaly`** (nghi bug, sai layout, lỗi console/HTTP), chụp ảnh màn hình đính kèm trực tiếp vào **PR review** hoặc **Jira ticket** để Dev đối chiếu. Spec không cần ảnh UI — thành viên tự truy cập Staging để xem.
-
----
-
-## 4. Chỉ Số & Ngưỡng Nghiệm Thu Khi Chạy Pilot
-Trong giai đoạn Pilot, QA Reviewer ghi nhận 4 chỉ số thực tế vào PR comment để đánh giá trước khi nhân rộng toàn team:
-1. **Tỷ lệ `FLD`/`MSG` chính xác (%):** Ngưỡng đạt **`≥ 95%`**.
-2. **Số lượng field lõi bị bỏ sót:** Ngưỡng đạt **`0`** field lõi bị bỏ sót.
-3. **Số lượng rule nghiệp vụ bị suy diễn (hallucination):** Ngưỡng đạt **`0`** rule bịa đặt.
-4. **Tổng thời gian review Spec:** Ghi nhận thực tế để so sánh với tự viết tay từ đầu (kỳ vọng rút ngắn rõ rệt).
+## 3. Quy Ước Evidence & Đóng Vòng Lặp `§8` (`Resolution Loop`)
+- **KHÔNG commit ảnh screenshot vào Git repo** — đính kèm ảnh chụp `OBS-Anomaly` trực tiếp vào PR review hoặc Jira ticket.
+- **Triage `OBS-Anomaly` (3 nhánh — QA Lead + Dev):**
+  1. *BUG sẽ sửa:* Log Jira vào `Mức độ / Ticket`, giữ `Auto: Blocked`; sửa & re-verify xong ➔ cập nhật Spec + `Resolved` (`[resolve]`) ➔ mở `Auto: Yes`.
+  2. *Chủ ý nghiệp vụ cũ:* Đổi sang `OBS-Legacy` (`[dev-confirm]`/`[resolve]`) ➔ mở `Auto: Yes (Baseline)`.
+  3. *`Won't Fix`:* Đổi `Trạng thái` sang `Won't Fix`, giữ `OBS-Anomaly` ➔ giữ `Auto: Blocked`.
+- **Đóng vòng lặp `AS-xx`:** Khi Dev xác nhận ➔ thêm dòng `[dev-confirm]` (người & ngày) vào Changelog (`§0`), cập nhật Spec sang `Resolved` và nâng `Trạng thái` lên `Approved-Confirmed`.

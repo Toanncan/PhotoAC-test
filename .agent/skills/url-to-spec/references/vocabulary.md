@@ -1,128 +1,154 @@
-# Từ Vựng Chuẩn & Quy Tắc Đặc Tả (`v2.2` — Reference)
+# Từ Vựng Chuẩn & Quy Tắc Đặc Tả (`v2.4` Tester-First Lean — Reference)
 
-> Tài liệu tham chiếu chuẩn cho `/url-to-spec`. Chỉ đọc khi cần tra cứu quy tắc phân loại, Enum, Hybrid DSL hoặc vòng đời trạng thái; **không** sao chép hướng dẫn này vào file Spec đầu ra.
+> Tài liệu tham chiếu chuẩn cho `/url-to-spec` (`v2.4`, tương thích ngược hoàn toàn với `v2.1` / `v2.2` / `v2.3`). Chỉ đọc khi tra cứu quy tắc phân loại, Dual Size Budget, Enum, phân tầng Business Spec vs Technical Companion hoặc vòng đời trạng thái; **không** sao chép hướng dẫn này vào file Spec đầu ra.
 
 ---
 
-## 1. Phân Tầng Rủi Ro Màn Hình (Screen Tiers)
-| Tier | Tiêu chí chọn màn hình | Mức độ Spec áp dụng |
-|---|---|---|
-| **Tier 1 (Core)** | Liên quan doanh thu/thanh toán, lưu lượng cao, phức tạp (nhiều modal/tab/trạng thái), hay phát sinh bug Production hoặc hay sửa code | Full `v2.2` (Mức 1–2, kèm Flow Spec và các mục Optional/có điều kiện áp dụng như `§1.3`, `§4.3`, `§A`–`§F`, `§B.1` 5 cột phủ đủ interactive `FLD`/`ST`/`MSG`) |
-| **Tier 2 (Phụ trợ)** | Màn hình cài đặt, quản lý phụ, form đơn giản, ít thay đổi | Mức 0 — ưu tiên Core (`§0`–`§8`) + `§4.3` (nếu có field nhập) + `§A` (nếu có submit/AJAX) + `§B.1` 5 cột (nếu có kế hoạch Automation); bỏ các mục Optional khác không áp dụng |
-| **Tier 3 (Tĩnh)** | FAQ, điều khoản, trang thông báo đơn giản | **Không xuất Spec `v2.2`** — dừng lại đề xuất dùng Smoke checklist / kiểm tra HTTP 200 |
+## 1. Phân Tầng Rủi Ro Màn Hình (Screen Tiers) & Dual Size Budget (`v2.4`)
 
-### 1.1 Ranh Giới `1 URL Route = 1 Screen Spec` (Đồng Bộ `1 Route = 1 Page Object`)
-| Trường hợp màn hình | Quy cách tổ chức Spec |
+| Tier | Tiêu chí chọn màn hình | Mức độ Spec áp dụng (`v2.4`) |
+|---|---|---|
+| **Tier 1 (Core)** | Liên quan doanh thu/thanh toán, lưu lượng cao, phức tạp (nhiều modal/tab/trạng thái), hay phát sinh bug Production hoặc hay sửa code | Business Spec `v2.4` gọn (`§0`–`§8` + Optional `§C`/`§D`/`§F` nếu cần) + **bắt buộc tạo Technical & DOM Companion** `_dom/<slug>-dom.md` (đủ 4 mục: `SCOPE`, DOM Hooks atomic, `API & Mutation Repeatability`, `Testability / DOM Hygiene / Dev Bug Notes`). Ghi `Tier 1 (Core)` ở `§0`. |
+| **Tier 2 (Phụ trợ)** | Màn hình cài đặt, quản lý phụ, form đơn giản, ít thay đổi | Mức 0 — Business Spec `v2.4` gọn; chỉ tạo `_dom/<slug>-dom.md` khi có kế hoạch Automation hoặc cần ghi API/Dev notes (nếu không ➔ `DOM Companion: -`). Ghi `Tier 2 (Phụ trợ)` ở `§0`. |
+| **Tier 3 (Tĩnh)** | FAQ, điều khoản, trang thông báo đơn giản | **Không xuất Spec** — dừng lại đề xuất Smoke checklist / kiểm tra HTTP 200. |
+
+### 1.1 Ranh Giới Route, Dual Size Budget & Mô Hình `Hub + Feature Slice`
+
+- **Dual Size Budget mục tiêu cho mỗi file Business Spec (`v2.4` — đã tính hệ số UTF-8 Việt–Nhật ~1.28 bytes/ký tự):**
+  - **Số dòng:** **`≤ 280` dòng**
+  - **Dung lượng:** **`≤ 38 KB`** *(tương đương ~29K ký tự song ngữ Việt–Nhật — ngăn tình trạng ép nén cắt bỏ chi tiết nghiệp vụ mà vẫn giữ gọn đọc trong 3–5 phút)*
+  - **Số nhóm control tương tác (`§4.1`):** **`≤ 28` nhóm `FLD`**
+- *(Ngưỡng `v2.3` cũ `≤ 350 dòng` / `≤ 35 FLD` vẫn được linter giữ tương thích ngược cho các file ghi `Template version: v2.3`.)*
+
+| Trường hợp màn hình | Quy cách tổ chức Spec (`v2.4`) |
 |---|---|
-| 1 URL cố định (không mode) | **1 Screen Spec** |
-| Cùng 1 URL, đổi chế độ qua query param (`upload.php` vs `upload.php?mode=read&no=<id>`) hoặc Wizard nhiều bước trên cùng 1 URL | **1 Screen Spec** — ghi rõ tham số chuyển mode tại `§1.3` và tách cụm `4.1.x` |
-| Nhiều URL route khác nhau trong 1 luồng (`campaign.php` ➔ `confirm.php` ➔ `complete.php`) | **Tách mỗi URL thành 1 Screen Spec riêng** + tổng hợp bằng Flow Spec (`FLOW-...`) ở Mức 2 |
+| 1 URL cố định trong Dual Size Budget (`≤ 280 dòng`, `≤ 38 KB`, `≤ 28 nhóm FLD`) — **Mặc định cho hầu hết màn hình (kể cả có 1–2 modal)** | **Đúng 1 Business Spec** (`<site>-<module>-<slug>-spec.md`) + **1 Technical & DOM Companion** (`_dom/<site>-<module>-<slug>-dom.md` nếu Tier 1 / Automation) |
+| 1 URL dạng Mega-SPA cực lớn vượt Dual Size Budget (HOẶC có modal/drawer/tab độc lập `≥ 10 nhóm FLD`) | **Screen Hub** (`<slug>-spec.md`, có `§1.4`) + **Feature Slice(s)** (`<slug>--<slice>-spec.md`, `Loại Spec: Feature Slice (Sub-Screen)`). Khớp 1-1 với **Page Object + Component Object** trong Playwright |
+| Nhiều URL route riêng biệt trong 1 luồng (`campaign.php` ➔ `confirm.php` ➔ `complete.php`) | **Tách mỗi URL thành 1 Screen Spec riêng** + tổng hợp bằng **Flow Spec** (`FLOW-{SITE}-{FLOWNAME}`, file `<site>-<flowname>-e2e-spec.md`) |
 
 ---
 
-## 2. Phân Định Core vs Optional & Quy Tắc Mục Rỗng
-| Mục trong Spec | Phân loại | Điều kiện hiển thị / Bỏ mục |
+## 2. Phân Định Core vs Optional (`v2.4` Tester-First Lean) & Quy Tắc Mục Rỗng
+
+> **Điểm cải tiến trọng tâm của `v2.4` (so với `v2.3`):**
+> - **Tách sạch 100% tầng kỹ thuật sang `_dom/<slug>-dom.md`:** Chuyển **`§A` (API/Network + `Mutation Repeatability`)**, **`Automation Testability & Blockers`** (`httpCredentials`, `mode: 'serial'`, third-party noise), **phần `*(Kỹ thuật cho Dev: ...)*`** của `§8`, và **lỗi DOM Hygiene ẩn** (`duplicate id`, typo markup) sang `_dom/<slug>-dom.md` (Mục 3 & 4).
+> - **Functional Control Grouping + Ngôn ngữ tự nhiên:** Thay `1 Atomic Control = 1 FLD` (gây vỡ vụn nút `×`, kính lúp, 7 cột đọc) bằng nhóm control theo chức năng ở Spec nghiệp vụ (giữ locator atomic ở `_dom/`); **bỏ cú pháp Hybrid DSL kiểu code** (`trim:Y; on:submit; recover:input`), viết tiếng Việt tự nhiên súc tích cho Manual Tester.
+> - **Cắt bỏ triệt để nội dung lặp & run-log lỗi thời:** Bỏ `Survey Context` & nhật ký tạo/đổi dữ liệu khảo sát khỏi Spec (đẩy sang PR Summary); bỏ `§3.1`, `§4.3` mặc định (gộp gọn vào `§3`/`§4.1`); bỏ `§C` khi Decision Table `§5` đã phủ đủ; rút gọn `§6` còn 5 cột & `§8` còn 6 cột.
+
+| Mục trong Business Spec (`v2.4`) | Phân loại | Điều kiện hiển thị / Bỏ mục |
 |---|---|---|
-| `§0`, `§1`, `§2`, `§3`, `§4.1`, `§5`, `§6`, `§7`, `§8` *(Flow Spec: `§0`–`§5`)* | **Core (Bắt buộc)** | Luôn có. Trong bảng `§2`, bỏ dòng không áp dụng. Với `§5`, `§6`, `§8` (hoặc Flow `§5`), nếu đã kiểm tra thực tế và không có mục nào ➔ ghi đúng **1 dòng khớp đủ số cột bảng** *(tuyệt đối không ghi `N/A`)*: `§5` (3 cột): `- \| Không có (đã rà soát) \| -`; `§6` (7 cột): `- \| - \| Không có (đã rà soát) \| - \| - \| - \| -`; `§8`/Flow `§5` (6 cột): `- \| - \| Không có (đã rà soát) \| - \| - \| -`. |
-| `§1.1 Truy cập & Phân quyền` | **Bắt buộc có điều kiện** | **Bắt buộc** khi màn có ≥ 2 Role hoặc cần kiểm chứng chặn Direct URL (danh sách Role đọc từ `project_profile.md §2`) — mỗi Role một cột, ghi cả hành vi bị chặn; khi cùng 1 Role có hành vi khác biệt theo trạng thái tài khoản/dữ liệu thì tách cột phụ `Role (Sub-state)`; Role chưa kiểm chứng được ghi `(AS-xx)`. Bỏ hẳn nếu 1 Role công khai không phân quyền. |
-| `§1.2 Màn hình liên kết` | **Optional** | Chỉ giữ khi có điều hướng/mở màn hình khác; màn hình độc lập ➔ bỏ hẳn. |
-| `§1.3 URL Query Parameters & Modes` | **Optional** | Chỉ giữ khi màn hình có Query Params điều khiển lọc/sort/phân trang/deep-link hoặc chạy **nhiều chế độ (Multi-Mode)** trên cùng 1 URL (vd Create vs Edit). Bỏ hẳn nếu URL cố định không có param/mode. |
-| `§3.1 Hành vi cấp trang` | **Optional** | Chỉ giữ cho màn hình có form/state tương tác và chỉ giữ các dòng áp dụng. |
-| `§4.2 Cột dữ liệu` + `Hành vi danh sách` | **Optional** | Chỉ giữ khi màn hình có Table / List / Grid. |
-| `§4.3 Test Data & Boundary` | **Bắt buộc có điều kiện** | **Bắt buộc** cho mọi `FLD` ở `§4.1` có ràng buộc (`required=Y`, `len:`, `range:`, `fmt:`, `ext:`, `max-size:`…) — dùng dữ liệu giả, không chép dữ liệu thật. Được tách nhiều dòng cho cùng 1 `FLD` khi có ≥ 2 `MSG` khác nhau hoặc là File Upload cần tách biên Định dạng / Dung lượng / Kích thước / Hệ màu. Màn chỉ đọc không có field nhập ➔ bỏ hẳn. |
-| `§A. Event → System Response` | **Bắt buộc có điều kiện** | **Bắt buộc** khi màn hình có nút submit hoặc gọi AJAX/tương tác động; bỏ hẳn nếu màn hình chỉ đọc tĩnh. Cột cuối `Tác động dữ liệu / Quota / Email` bắt buộc điền (hoặc `Không có`). |
-| `§B. Ghi nhận kỹ thuật` (`B.1`, `B.2`) | **Bắt buộc có điều kiện / Optional** | `§B.1` **bắt buộc đủ 5 cột** với màn Tier 1 và mọi màn có kế hoạch Automation (phủ toàn bộ interactive `FLD` cốt lõi + `ST-xx`/`MSG-xx` container); giữ tiểu mục nào có dữ liệu, bỏ tiểu mục trống. |
-| `§C. Vòng đời trạng thái dữ liệu` | **Optional** | Chỉ giữ khi entity có ≥ 2 trạng thái chuyển tiếp. |
-| `§D. Ma trận Tải xuống & Hạn mức` | **Bắt buộc có điều kiện** | **Bắt buộc** với màn có thao tác tải tài nguyên / phân bổ hạn mức theo Role hoặc định dạng/kích thước (chi tiết domain đọc từ `project_profile.md §8`); mỗi dòng gắn mã `DL-xx`. Bỏ hẳn nếu màn không có tải xuống. |
-| `§E. Ma trận Thao tác Nội dung / Tác phẩm` | **Bắt buộc có điều kiện** | **Bắt buộc** với màn quản lý nội dung/tác phẩm có luồng Upload / Edit / Delete (chi tiết domain đọc từ `project_profile.md §8`); mỗi dòng gắn mã `OP-xx`. Không lặp bảng chuyển tiếp trạng thái của `§C`. Bỏ hẳn nếu không áp dụng. |
-| `§F. Đặc tả Đầu ra Xuất file / Email / Bảng tính` | **Optional** | Giữ `F.1` (`OUT-xx`) khi màn hình xuất file có cấu trúc (PDF/CSV/Excel) hoặc gửi Email cần đối soát nội dung; giữ `F.2` (`CALC-xx`) khi có bảng giá/thuế/chiết khấu/trường tính toán. Bỏ tiểu mục hoặc cả mục `§F` nếu không áp dụng. |
+| `§0`, `§1`, `§2`, `§3`, `§4.1`, `§5`, `§6`, `§7`, `§8` *(Flow Spec: `§0`–`§5`)* | **Core (Bắt buộc)** | Luôn có. Trong `§2`, chỉ giữ tối đa 3 dòng cho Tester (`Tài khoản`, `Dữ liệu cần chuẩn bị`, `Lưu ý an toàn dữ liệu`). Với `§5`, `§6`, `§8` rỗng sau khi rà soát ➔ ghi 1 dòng khớp đủ số cột bảng *(tuyệt đối không ghi `N/A`)*: `§5` (3 cột): `- \| Không có (đã rà soát) \| -`; `§6` (5 cột): `- \| - \| Không có (đã rà soát) \| - \| -`; `§8` (6 cột): `- \| - \| Không có (đã rà soát) \| - \| - \| -`. |
+| `§1.1 Truy cập & Phân quyền` | **Bắt buộc có điều kiện** | Giữ ở Screen Spec / Hub khi có ≥ 2 Role hoặc chặn Direct URL. Feature Slice không lặp `§1.1` của Hub trừ khi có phân quyền riêng. |
+| `§1.2 Màn hình liên kết` | **Optional** | Chỉ giữ khi có điều hướng sang màn/link liên quan. |
+| `§1.3 Tham số URL & Chế độ màn hình` | **Optional** | Chỉ giữ cho tham số lọc/sort/phân trang/deep-link hoặc Multi-Mode (`?mode=read`) mà user/Tester tương tác trực tiếp (kèm 1 dòng **Giữ trạng thái lọc**). **Mỗi param 1 dòng riêng**, ghi đủ ánh xạ nhãn UI ↔ giá trị param và quy tắc ghép chiều (`-sort` vs `order`). Không ghi action redirect nội bộ (`mode=delok`, `mode=update_profile_image`) hay param ẩn (đẩy sang `_dom/`). |
+| `§1.4 Feature Slices (Sub-Specs)` | **Optional** | Chỉ có ở Screen Hub khi tách Feature Slice. |
+| `§4.2 Dữ liệu hiển thị chỉ đọc` | **Optional** | Giữ khi màn có bảng/card/modal chứa các trường chỉ đọc cần đối chiếu (nhóm gọn theo vùng hiển thị kèm đủ nhãn tiếng Nhật gốc & format). **Không** lặp lại block `Hành vi danh sách` đã có ở `§1.3`/`§3`/`§4.1`. |
+| `§C. Vòng đời trạng thái dữ liệu` | **Optional** | Chỉ giữ khi entity có vòng đời nhiều bước phức tạp **chưa** được phủ trong Decision Table của `§5`. |
+| `§D. Ma trận Tải xuống & Hạn mức` | **Bắt buộc có điều kiện** | Bắt buộc với màn có tải tài nguyên / hạn mức theo Role hoặc định dạng (`DL-xx`). |
+| `§F. Đầu ra Xuất file / Email / Bảng tính` | **Optional** | Giữ `F.1` (`OUT-xx`) cho PDF/CSV/Excel/Email; giữ `F.2` (`CALC-xx`) cho bảng giá/thuế/công thức. |
+| **Technical & DOM Companion (`_dom/<slug>-dom.md`)** | **Bắt buộc cho Tier 1 / Automation** | Chứa 4 mục kỹ thuật: `1. Container & Scope Hooks`, `2. DOM Hooks & Assertion Targets`, `3. API / Network & Mutation Repeatability`, `4. Automation Testability, DOM Hygiene & Dev Bug Notes`. |
 
 ---
 
-## 3. Phân Tầng Nguồn Duy Nhất (Single Source of Truth — Chống Spec Drift)
-| Thông tin | Nguồn duy nhất | Quy tắc tại nơi khác |
+## 3. Phân Tầng Nguồn Duy Nhất (Single Source of Truth — Dual-Layer `v2.4`)
+
+| Thông tin | Nguồn duy nhất (`v2.4`) | Quy tắc tại nơi khác |
 |---|---|---|
-| URL Query Params, giá trị biên/rác & khác biệt Multi-Mode trên 1 URL | **`§1.3`** | `§1` chỉ ghi tóm tắt route; chi tiết từng param và mode nằm tại `§1.3` |
-| Tóm tắt luồng chính nhìn nhanh (2–4 bước, không chứa assertion chi tiết) | **`§3` (Happy Path)** | Trỏ `Chi tiết nghiệm thu: AC-xx`; chi tiết kiểm chứng nằm ở `§7` |
-| Validation, Boundary, Format, Timing (`on:*`), Recovery (`recover:*`), Default, Options & **tóm tắt hành vi kích hoạt cấp UI** của field/Button/Link | **`§4.1`** | **KHÔNG** lặp lại thành AC Given/When/Then ở `§7` và không ghi chi tiết Network/reload ở đây; `/spec-to-testcase` đọc thẳng từ `§4.1` |
-| Cột bảng, Format, Sort, Default sort, Pagination, Filter/Search, Empty state | **`§4.2` + Hành vi danh sách** | `/spec-to-testcase` đọc thẳng từ `§4.2` |
-| Dữ liệu kiểm thử gợi ý (hợp lệ / không hợp lệ / biên) ánh xạ 1-1 tới `MSG`/`ST` cho từng `FLD` | **`§4.3`** | Chỉ giá trị giả; **không** lặp rule gốc (rule nằm ở `§4.1`), tách nhiều dòng nếu 1 `FLD` có ≥ 2 `MSG` hoặc nhiều chiều biên |
-| Quy tắc liên field, **Thứ tự ưu tiên validate (Validation Order)**, điều kiện ẩn/hiện, logic hệ thống, Decision Table mini, ngoại lệ đa locale | **`§5` (`BR-xx`)** | `§7` chỉ trỏ `BR-xx` khi thuộc kịch bản màn hình |
-| Text thông báo nguyên văn, nguồn `Client`/`Server` & quan hệ `FLD/BR/ST ↔ thông báo` | **`§6` (`MSG-xx`, cột `Ref`)** | Nơi khác chỉ trỏ `MSG-xx`, không chép lại text; bảng `§4.1` và `§5` không liệt kê lại `MSG-xx` |
-| Tiêu chí nghiệm thu cấp màn hình (`Happy Path`, `Auth`, `State`, `Resilience`, `Cross-Screen`, `Edge`) | **`§7` (`AC-xx`)** | Không lặp validation đơn lẻ của từng field đã có ở `§4.1` |
-| Điểm mở & bất thường (`OBS-Legacy`, `OBS-Anomaly`, `AS`) | **`§8`** *(Flow Spec: **`§5`**)* | Gắn inline `[OBS-xx]` tại dòng tương ứng khi `Ảnh hưởng tới` trỏ vào ID cụ thể |
-| **Phản hồi UI động, Network, trạng thái giữ sau reload & tác động dữ liệu/quota/email** của sự kiện tương tác/submit/AJAX | **`§A` (Event → System Response)** | Bắt buộc khi có nút submit hoặc gọi AJAX; không lặp lại chi tiết Network/loading trong `§4.1` |
-| Chuyển tiếp trạng thái Entity & tập hành động cho phép tại trạng thái đích | **`§C`** | `§E` chỉ tham chiếu sang `§C`, không lặp lại bảng chuyển trạng thái |
-| Ma trận Tải xuống & Hạn mức theo Role / Định dạng / Kích thước | **`§D` (`DL-xx`)** | Không lặp lại ở `§1.1`; `§1.1` chỉ tóm tắt quyền truy cập |
-| Ma trận Thao tác Nội dung / Tác phẩm (ràng buộc Upload / quyền Edit / nhánh Delete / dọn dẹp) | **`§E` (`OP-xx`)** | Không lặp lại bảng chuyển tiếp trạng thái của `§C` |
-| Cấu trúc File xuất (PDF/CSV/Excel), Email xác nhận & Bảng tính Giá/Thuế/Chiết khấu | **`§F` (`OUT-xx`, `CALC-xx`)** | Không nhét tự do vào `§5` hay `§4.1`; `§A` chỉ ghi tóm tắt sự kiện phát sinh rồi trỏ `OUT-xx`/`CALC-xx` |
-| DOM Hooks, Semantic Locator ưu tiên, Interaction Trap & Wait/Sync Signal (Discovery Snapshot cho lần dựng POM đầu tiên) | **`§B.1`** *(5 cột)* | Không đưa selector vào `§4.1`; ưu tiên `getByRole > getByLabel > getByPlaceholder > getByText > getByTestId > css`; sau khi dựng POM, SSOT selector nằm ở code POM |
+| Lịch sử Review / Duyệt / Dev confirm | **Bảng Changelog ở `§0`** | `Approved-Confirmed` phải có dòng `[dev-confirm]` trong Changelog |
+| Nhật ký phiên khảo sát (`Survey Context`, dữ liệu đã tạo/khôi phục) | **PR Coverage Summary** | **Không** lưu chết trong file Spec (tránh lỗi thời nhanh) |
+| Lưu ý nghiệp vụ quan trọng (múi giờ, độ trễ cập nhật) | **`§1` (`Lưu ý nghiệp vụ`)** | Tóm gọn 1–2 câu súc tích; **không** chép đoạn văn pháp lý dài vào `§1` |
+| Query Params lọc/phân trang/mode & State Preservation | **`§1.3`** | Không lặp sang `§1` hay `§4.2` |
+| Điều kiện dữ liệu cho Manual Tester & cảnh báo mất dữ liệu | **`§2`** | Tối đa 3 dòng gọn; đẩy `httpCredentials`/third-party noise/`mode: 'serial'` sang `_dom/` Mục 4 |
+| Happy Path (viết tự nhiên, không spam `FLD-xx`), Trạng thái màn hình (`ST-xx`) & Reload/Back | **`§3`** | Không lặp Entity States của Decision Table `§5` vào `ST-xx` |
+| Thành phần tương tác, options, ràng buộc & ví dụ biên gọn | **`§4.1`** *(Functional Control Grouping)* | Viết tiếng Việt tự nhiên (không Hybrid DSL); `/spec-to-testcase` đọc trực tiếp |
+| Dữ liệu hiển thị chỉ đọc (metadata card, trường đối chiếu modal) | **`§4.2`** | Ghi đủ label tiếng Nhật gốc & format; gom hợp lý theo vùng |
+| Quy tắc liên field, thứ tự validate & **Decision Table** | **`§5` (`BR-xx`)** | Decision Table có thể bao gồm trạng thái sau thao tác để thay thế `§C` |
+| Text thông báo nguyên văn, Loại (`Client`/`Server`) & Vị trí | **`§6` (`MSG-xx`, 5 cột)** | Nơi khác chỉ trỏ `MSG-xx`, không chép lại text; DOM tĩnh bật sau HTTP vẫn là `Server` |
+| Kịch bản nghiệm thu cốt lõi (**1 AC = 1 mục tiêu rõ ràng**) | **`§7` (`AC-xx`, 5 cột)** | Viết bằng tên UI gốc, giữ mã tham chiếu ở cột `Ref`; **cấm** chốt `OBS-Anomaly` vào `Then` |
+| Bug UI nghi ngờ (`OBS-Anomaly`, `OBS-Legacy`) & Giả định nghiệp vụ (`AS`) | **`§8` (6 cột)** | Chỉ ghi `Thực tế vs Kỳ vọng` cho Tester + `Scoped Impact`; **chuyển Dev root-cause & DOM Hygiene sang `_dom/` Mục 4** |
+| Container Scope (`SCOPE-xx`), DOM Hooks atomic 5 cột | **`_dom/<slug>-dom.md` (Mục 1–2)** | Sau khi dựng POM, **code Page Object là SSOT selector** |
+| API/Network & **`Mutation Repeatability`** | **`_dom/<slug>-dom.md` (Mục 3)** | Không đưa HTTP payload vào Business Spec `v2.4` |
+| Automation Blockers, DOM Hygiene (`TECH-xx`) & Dev Bug Notes | **`_dom/<slug>-dom.md` (Mục 4)** | Ánh xạ 1-1 tới mã `OBS-xx` của Spec nghiệp vụ |
 
-*(Label, heading, tên nút, placeholder là text UI tĩnh — ghi ở bảng `§4.1`, không thuộc `§6`. Với UI không phải tiếng Việt, dùng định dạng song ngữ gọn `` `Label gốc` *(Nghĩa ngắn)* `` để member dễ đọc mà vẫn giữ 100% text gốc trong backtick. Nếu Select/Checkbox/Radio có **> 10 options**, tách khối danh sách liệt kê đủ 100% cặp `Label (value)` ngay dưới bảng `§4.1` — cấm rút gọn bằng `...` hoặc `v.v.`.)*
+> **Quy tắc `Clean Business Layer` & Không Rơi Thông Tin Nghiệp Vụ (`v2.4`):**
+> - **File Business Spec (`<slug>-spec.md`):** 100% ngôn ngữ UI & nghiệp vụ cho Manual QA. **TUYỆT ĐỐI CẤM** đưa CSS selector, thuộc tính CSS, tên hàm JS, raw HTTP call, `value` HTML nội bộ trong `§8`, cú pháp Hybrid DSL (`on:*`/`recover:*`/`trim:*`), thông số cấu hình CI/Automation (`httpCredentials`, `mode: 'serial'`) hay lỗi DOM ẩn vào file này. Ngược lại, **mọi ràng buộc nghiệp vụ ảnh hưởng tới kết quả test thủ công** (nội dung bên trong accordion/popover, phạm vi tìm kiếm chỉ gồm bài `公開`, tên file tải `.jpg` vs nhãn `JPEG`, không trừ quota, nút trạng thái tĩnh) **phải nằm đầy đủ trong Business Spec**, không để rơi lạc chỉ nằm ở `_dom/`.
+> - **File Technical & DOM Companion (`_dom/<slug>-dom.md`):** Nơi duy nhất chứa selector, `SCOPE-xx`, widget trap, HTTP endpoint, `Mutation Repeatability`, Automation blockers, DOM hygiene và Dev root-cause.
 
 ---
 
-## 4. Quy Tắc ID Bất Biến, `Doc ID` & Cú Pháp Tham Chiếu
-- **Format `Doc ID` & Quy ước đặt tên file nhất quán (Slug mang nghĩa — không dùng số thứ tự thủ công; mã `{SITE}` & `{MODULE}` đọc từ `project_profile.md`):**
-  - Screen Spec: `SPEC-{SITE}-{MODULE}-{SLUG}` ➔ file `<site>-<module>-<slug>-spec.md` (VD: `SPEC-APP-CONTENT-UPLOAD-LIST` ➔ `app-content-upload-list-spec.md`)
-  - Shared Screen Spec (`docs/specs/_shared/`): `SPEC-{SITE}-SHARED-{SLUG}` ➔ file `_shared/<site>-shared-<slug>-spec.md` (VD: `SPEC-APP-SHARED-CONFIRM-MODAL`)
-  - Flow Spec: `FLOW-{SITE}-{FLOWNAME}` ➔ file `<site>-<flowname>-e2e-spec.md` (VD: `FLOW-APP-SUBSCRIPTION-UPGRADE`)
-  - *(Linter luôn dựng bảng ánh xạ động `Doc ID ➔ file path` trong bộ nhớ, không ép công thức map chuỗi cứng từ `Doc ID` sang tên file.)*
+## 4. Quy Tắc Nhóm Control (`Functional Control Grouping`), ID Bất Biến & Nhãn Bằng Chứng
+
+- **Functional Control Grouping (`v2.4` — Business Spec) kết hợp Atomic Locators (`_dom/`):**
+  - Trong **Business Spec `§4.1`**: Nhóm các control gắn liền 1 thao tác nghiệp vụ thành **1 `FLD-xx`** (VD: Ô tìm kiếm + nút kính lúp = `FLD-01`; nhóm nút đóng modal `×`/`閉じる`/backdrop/`ESC` ghi gọn thành thuộc tính modal hoặc 1 dòng chung; nhóm nút liên quan cùng mục đích `全選択`/`全解除` = 1 `FLD`).
+  - Trong **Business Spec `§4.2`**: Gom cụm chỉ đọc cố định theo khối logic (VD: Bảng metadata 7 dòng trên thẻ = 1 `FLD` liệt kê đủ 7 nhãn gốc + format; 7 trường đối chiếu trong modal xóa = 1 `FLD`).
+  - Trong **`_dom/<slug>-dom.md` Mục 2**: Ghi đủ **100% locator atomic** bằng cú pháp `FLD-01 (Input)`, `FLD-01 (Button)`, `FLD-18 (投稿日)`... để Playwright Automation ánh xạ chính xác từng phần tử.
+- **Format `Doc ID` & Đường dẫn file nhất quán:**
+  - Screen Spec / Hub: `SPEC-{SITE}-{MODULE}-{SLUG}` ➔ `<site>/docs/specs/<site>-<module>-<slug>-spec.md`
+  - Feature Slice: `SPEC-{SITE}-{MODULE}-{SLUG}-{SLICE}` ➔ `<site>/docs/specs/<site>-<module>-<slug>--<slice>-spec.md`
+  - Shared Screen Spec: `SPEC-{SITE}-SHARED-{SLUG}` ➔ `<site>/docs/specs/_shared/<site>-shared-<slug>-spec.md`
+  - Flow Spec: `FLOW-{SITE}-{FLOWNAME}` ➔ `<site>/docs/specs/<site>-<flowname>-e2e-spec.md`
+  - Technical & DOM Companion: `<site>/docs/specs/_dom/<site>-<module>-<slug>-dom.md`
 - **Tiền tố ID trong file:**
-  - `ST-xx` (`§3`), `FLD-xx` (`§4.1` & `§4.2` — **đánh liên tục toàn file, tuyệt đối không reset**), `BR-xx` (`§5`), `MSG-xx` (`§6`), `AC-xx` (`§7`), `E2E-AC-xx` (Flow `§4`), `AS-xx` & `OBS-xx` (`§8` / Flow `§5`), `DL-xx` (`§D`), `OP-xx` (`§E`), `OUT-xx` (`§F.1`), `CALC-xx` (`§F.2`).
-- **Tính bất biến:** Không đánh lại số ID cũ; chỉ thêm mới vào cuối dãy; ID bị bỏ giữ nguyên dòng và đánh dấu `Deprecated (v<x.y>, <lý do>)`. Nếu ý nghĩa đổi hẳn ➔ Deprecate ID cũ và tạo ID mới. `Ref` không được trỏ vào ID `Deprecated`.
-- **Cú pháp tham chiếu & Nhãn nguồn bằng chứng thống nhất:**
-  - `OBS-xx`: **bắt buộc dùng ngoặc vuông `[OBS-xx]`** khi gắn inline tại dòng `FLD`/`BR`/`MSG`/`AC`/`ST` tương ứng.
-  - `AS-xx`: ghi trần **`AS-xx`** trong cột `Ref`/`Ảnh hưởng tới`, hoặc đặt trong ngoặc tròn **`(AS-xx)`** khi nhắc trong câu văn bản. **Không** gán `AS-xx` vào `Ref` của `AC-xx` đã kiểm chứng độc lập (gây block oan Automation).
-  - **`[DOM-only]` (Nhãn ngoại lệ — chống nhầm Dead JS Code với Runtime):** Mặc định mọi dòng không gắn nhãn đều hiểu là đã **quan sát & kiểm chứng thực tế tại runtime** trên trình duyệt. **Chỉ gắn nhãn `[DOM-only]`** ngay tại dòng `ST`/`FLD`/`BR`/`MSG`/`§A` nào chỉ đọc được từ DOM ẩn hoặc script tĩnh mà **chưa kích hoạt thực tế ở runtime** — đồng thời bắt buộc đi kèm `AS-xx` (nếu thiếu điều kiện kích hoạt) hoặc `[OBS-xx]` `OBS-Anomaly` (nếu đã thử đúng điều kiện UI mà dead handler không chạy). Trong `/spec-to-testcase`, mọi TC phụ thuộc mục `[DOM-only]` bắt buộc đặt **`Auto: Blocked ([CL-xx], dom-only)`**.
+  - `ST-xx` (`§3`), `FLD-xx` (`§4.1` ➔ `§4.2` liên tục toàn file), `BR-xx` (`§5`), `MSG-xx` (`§6`), `AC-xx` (`§7`), `E2E-AC-xx` (Flow `§4`), `AS-xx` & `OBS-xx` (`§8` / Flow `§5`), `DL-xx` (`§D`), `OUT-xx` (`§F.1`), `CALC-xx` (`§F.2`), `SCOPE-xx` & `TECH-xx` (trong `_dom/<slug>-dom.md`).
+- **Tính bất biến:** Không đánh lại số ID cũ trong cùng thế hệ template; ID bị bỏ đánh dấu `Deprecated (v<x.y>, <lý do>)`. *(Khi migrate cấu trúc từ `v2.3` ➔ `v2.4`, ghi rõ `[content] Chuẩn hóa sang v2.4` trong Changelog.)*
+- **Nhãn bằng chứng (`[OBS-xx]`, `AS-xx`, `[DOM-only]`):**
+  - `[OBS-xx]` gắn inline tại dòng liên quan (**cấm** gắn `OBS-Anomaly` vào `Then`/Kịch bản của `AC-xx`).
+  - `AS-xx` ghi ở `(AS-xx)` hoặc cột `Ref` (**cấm** gắn vào `Ref` của `AC-xx` đã kiểm chứng độc lập).
+  - `[DOM-only]` bắt buộc gắn cho nhánh/thông báo chỉ đọc được từ DOM/JS tĩnh chưa chạy runtime (kèm `AS-xx` hoặc `[OBS-xx]`) ➔ `/spec-to-testcase` đặt `Auto: Blocked ([CL-xx], dom-only)`.
 
 ---
 
-## 5. Phân Loại 3 Nhãn Điểm Mở (`§8` / Flow `§5`)
-| Loại | Định nghĩa | Yêu cầu gắn inline | Tác động tới `/spec-to-testcase` |
+## 5. Phân Loại 3 Nhãn Điểm Mở (`§8`), Scoped Impact & Chống Specification Lock-in
+
+| Loại | Định nghĩa | Gắn inline & Cột `Mức độ / Ticket` | Tác động tới `/spec-to-testcase` |
 |---|---|---|---|
-| `OBS-Legacy` | Hành vi cũ/UX chưa mượt nhưng chạy ổn định nhiều năm, chưa gây lỗi nghiệp vụ (VD: wording chưa thống nhất, reload mất filter) | Khuyến khích gắn `[OBS-xx]` | **Không block.** Chấp nhận làm Regression Baseline (`Auto: Yes`, kèm chú thích `OBS-xx (Baseline)`) |
-| `OBS-Anomaly` | Nghi bug rõ ràng (HTTP 500, lỗi console nghiêm trọng, hở phân quyền, sai tính toán, dấu `*` lệch hành vi chặn thực tế, hoặc **UI lệch Server Code** khi chạy Hybrid) | **Bắt buộc** gắn `[OBS-xx]` nếu `Ảnh hưởng tới` trỏ vào ID cụ thể (`FLD`/`BR`/`MSG`/`AC`/`ST`) | Đánh `Auto: Blocked ([CL-xx], known-issue: OBS-xx)`. **Cấm** khóa bug vào bộ hồi quy tự động |
-| `AS` | Logic ẩn không quan sát trực tiếp được qua UI (cron job, giới hạn gói cước, session timeout, nội dung email, rule backend chưa đọc code) | Ghi `(AS-xx)` trong văn bản hoặc `AS-xx` ở cột `Ref` | **Block cục bộ** đúng TC phụ thuộc `AS` đó; TC độc lập khác vẫn `Auto: Yes` |
+| `OBS-Legacy` | Hành vi cũ/UX chưa mượt nhưng ổn định, chưa gây lỗi nghiệp vụ | Khuyến khích gắn `[OBS-xx]`; cột `Mức độ / Ticket` ghi `-` | **Không block.** Chấp nhận làm Regression Baseline (`Auto: Yes`, ghi chú `OBS-xx (Baseline)`) |
+| `OBS-Anomaly` | Nghi bug UI/nghiệp vụ rõ ràng (HTTP 5xx, JS crash làm hỏng UI, hở phân quyền, sai tính toán, cắt cụt chuỗi, dead handler làm hỏng nút, mâu thuẫn nhãn UI) | **Bắt buộc** gắn `[OBS-xx]` tại `FLD`/`BR`/`MSG`/`ST` liên quan (**CẤM** đưa vào `AC-xx`). Cột `Mức độ / Ticket` bắt buộc ghi `High` \| `Medium` \| `Low`. | **Chỉ block TC rơi vào phạm vi bị ảnh hưởng:** `Auto: Blocked ([CL-xx], known-issue: OBS-xx)`. **Cấm** khóa bug vào bộ hồi quy tự động |
+| `AS` | Logic ẩn không quan sát trực tiếp được qua UI (quyền Role chưa có account, dữ liệu trạng thái chưa có trên Staging, ngưỡng hằng số backend, cron/email) | Ghi `(AS-xx)` hoặc `AS-xx`; cột `Mức độ / Ticket` ghi `-` | **Block cục bộ** đúng TC phụ thuộc `AS` đó; TC độc lập khác vẫn `Auto: Yes` |
+
+### 5.1 Cú Pháp Phạm Vi Ảnh Hưởng (`Scoped Impact` ở cột `Ảnh hưởng tới`)
+- **Ảnh hưởng toàn phần ID:** ghi trần ID — VD: `MSG-07`, `MSG-15`. ➔ Block mọi `Auto: Yes` TC trỏ vào ID này.
+- **Ảnh hưởng cục bộ 1 nhánh / điều kiện cụ thể:** ghi kèm phạm vi trong ngoặc tròn — VD: `FLD-01 (nhánh ký tự &/#)`, `FLD-03 (chỉ khi chọn exlrank)`. ➔ Chỉ block đúng TC kiểm chứng nhánh lỗi đó; Happy Path TC dùng chung `FLD-01` vẫn giữ `Auto: Yes`!
+
+> **Phân định `OBS-Anomaly` (`§8` Spec) vs `TECH-xx` (`_dom/` Mục 4):**
+> - Lỗi **ảnh hưởng tới người dùng cuối / kết quả kiểm thử UI** ➔ ghi `OBS-xx` (`OBS-Anomaly`) ở `§8` với định dạng ngắn: `**Thực tế:** ... — **Kỳ vọng:** ...` (chi tiết hàm/dòng code cho Dev đặt tại `_dom/` Mục 4).
+> - Lỗi **thuần DOM Hygiene / HTML ẩn** (trùng `id`, typo thuộc tính `<form>`, param ẩn không có UI) ➔ ghi `TECH-xx` tại `_dom/` Mục 4 để tránh làm nhiễu Manual Tester.
 
 ---
 
 ## 6. Từ Vựng Chuẩn (Controlled Vocabulary / Enum)
-- **Loại Spec (`§0`):** `As-Is (URL Survey)` | `To-Be (Requirement)` | `Flow (E2E)`
-- **Vòng đời Trạng thái tài liệu (`§0` — 1 trục duy nhất):**
-  - `Draft`: Agent hoặc QA vừa sinh/cập nhật *(Agent **chỉ được** đặt `Draft`)*.
-  - `Reviewed`: QA Reviewer đã rà soát & verify mù theo `REVIEW-CHECKLIST.md`.
-  - `Approved-Baseline`: QA Lead xác nhận Spec phản ánh đúng hệ thống đang chạy ➔ **đủ điều kiện sinh Test Case & Automation làm Regression Baseline**.
-  - `Approved-Confirmed`: **Dev** đã xác nhận các điểm mở `§8` (không cần PO). Cột `Duyệt` = QA Lead, dòng `Dev confirm` ghi người/ngày Dev trả lời.
-  - `Deprecated`: Màn hình/tính năng đã ngừng vận hành.
-- **Quy tắc Tag Changelog & Tăng `Spec version` (`§0`):**
-  - `[content]`, `[resolve]`, `[deprecate]` ➔ **tăng minor version** (`1.0` ➔ `1.1`) và đưa `Trạng thái` về **`Draft`**.
-  - `[review]` ➔ **giữ nguyên `Spec version`** và nâng `Trạng thái` (`Draft` ➔ `Reviewed` ➔ `Approved-Baseline` / `Approved-Confirmed`).
-  - `[tech]` ➔ chỉ sửa `§B.1` (`DOM Hooks`), **giữ nguyên `Spec version` và giữ nguyên trạng thái duyệt hiện hành**.
+
+- **Loại Spec (`§0`):** `As-Is (URL Survey)` | `To-Be (Requirement)` | `Feature Slice (Sub-Screen)` | `Flow (E2E)`
+- **Screen Tier (`§0`):** `Tier 1 (Core)` | `Tier 2 (Phụ trợ)`
+- **Mutation Repeatability (`_dom/` Mục 3 — cho `/spec-to-testcase` & Automation CI):**
+  - `Read-Only`: Chỉ đọc, không làm đổi dữ liệu hệ thống.
+  - `Reversible`: Ghi dữ liệu nhưng khôi phục được qua UI ngay sau test (bọc `try ... finally`).
+  - `Self-Seeded`: Phá hủy/xóa nhưng tự tạo được bản ghi `qa_...` / `auto_...` mới trên UI ngay trong test.
+  - `Irreversible-Depleting`: Làm tiêu hao vĩnh viễn dữ liệu không hoàn tác/tái tạo được qua UI ➔ `/spec-to-testcase` mặc định đánh **`Auto: Manual-Only (data-depleting)`** trừ khi có DB seed/mock API.
+- **Severity (`§8` cột `Mức độ / Ticket`, bắt buộc với `OBS-Anomaly`):** `High` | `Medium` | `Low` *(tùy chọn kèm `(JIRA-123)`; với `OBS-Legacy` và `AS` ghi `-`)*.
+- **Vòng đời Trạng thái tài liệu (`§0`):** `Draft` ➔ `Reviewed` ➔ `Approved-Baseline` ➔ `Approved-Confirmed` *(hoặc `Deprecated`)*.
+- **Tag Changelog & Tăng `Spec version` (`§0`):**
+  - `[content]`, `[resolve]`, `[deprecate]` ➔ tăng minor version (`1.0` ➔ `1.1`) và đưa `Trạng thái` về **`Draft`**.
+  - `[review]`, `[dev-confirm]` ➔ giữ nguyên `Spec version` và nâng `Trạng thái`.
+  - Cập nhật `_dom/<slug>-dom.md` ➔ **không tăng `Spec version` và không làm mất trạng thái duyệt** của Spec nghiệp vụ.
 - **Cách mở (`§1.2`):** `Cùng tab` | `Tab mới` | `Modal` | `Redirect` | `Download`
 - **Bắt buộc (`§4.1`):** `Y` | `N` | `-`
-  - **Định nghĩa `Bắt buộc = Y`:** Căn cứ theo **thực tế hệ thống chặn khi bỏ trống**. Nếu UI có dấu `*` nhưng bỏ trống vẫn submit được, hoặc UI không có dấu `*` nhưng bỏ trống bị chặn ➔ ghi theo hành vi thực tế và gắn **`OBS-Anomaly`** ở `§8`.
 - **Sort (`§4.2`):** `Y` | `N`
-- **Loại thông báo (`§6`):** `Inline` | `Toast` | `Modal` | `Confirm` | `Success` | `Native`
-  - *(Dùng **`Native`** cho HTML5 validation bubble mặc định của trình duyệt và `window.alert()`; dùng **`Confirm`** cho hộp thoại xác nhận `window.confirm()` hoặc modal xác nhận 2 nút.)*
-- **Nguồn thông báo (`§6`):** `Client` | `Server` *(xác định trực tiếp qua tab Network khi kích hoạt thông báo: không gửi request = `Client`, có request/response từ server = `Server`; chỉ ghi `Client/Server` khi cùng 1 message kích hoạt ở cả hai tầng)*.
+- **Loại thông báo & Nguồn (`§6`):**
+  - `v2.4` gộp gọn 1 cột `Loại (Nguồn)`: `<Loại> (<Nguồn>)` — VD: `Inline (Client)`, `Inline (Server)`, `Toast (Client)`, `Modal (Client)`, `Confirm (Server)`, `Success (Server)`, `Native (Server)`, `Inline (Client/Server)`.
+  - `Loại`: `Inline` | `Toast` | `Modal` | `Confirm` | `Success` | `Native`.
+  - `Nguồn`: `Client` (không gửi HTTP) | `Server` (kích hoạt sau phản hồi HTTP, kể cả DOM ẩn) | `Client/Server`.
 - **Loại AC (`§7`):** `Happy Path` | `Auth` | `State` | `Resilience` | `Cross-Screen` | `Edge`
-- **Priority AC (`§7` — đồng bộ `/spec-to-testcase`):**
-  - `High`: Happy Path, chức năng chính, phân quyền/Feature Gate, chặn nghiệp vụ cốt lõi.
-  - `Medium`: State phức tạp, Resilience, Cross-Screen, Edge case quan trọng.
-  - `Low`: Hiển thị trạng thái ban đầu, Tooltip, điều hướng phụ.
-- **Trạng thái Điểm mở (`§8` / Flow `§5`):**
-  - `Open`: Chưa có câu trả lời xác nhận.
-  - `Confirmed`: Dev đã trả lời xác nhận, **nhưng chưa cập nhật lại vào `§4.1`/`§5`/`§6`/`§7`** *(vẫn giữ block ở `/spec-to-testcase`)*.
-  - `Resolved`: Đã cập nhật xong vào nội dung Spec tương ứng ➔ **mở khóa `Auto: Blocked` khi chạy lại delta**.
-  - `Won't Fix`: Dev chốt không sửa *(giữ `Auto: Blocked (known-issue: OBS-xx, Won't Fix)`; chỉ mở `Auto: Yes` nếu QA Lead chuyển loại sang `OBS-Legacy`)*.
+- **Priority AC (`§7`):** `High` | `Medium` | `Low`
+- **Trạng thái Điểm mở (`§8`):** `Open` | `Confirmed` | `Resolved` | `Won't Fix`
 
 ---
 
-## 7. Hybrid DSL Cho Cột `Quy tắc / Hành vi cấp field` (`§4.1`)
-Dùng bộ từ khóa gọn cho ràng buộc phổ biến kết hợp mô tả tiếng Việt ngắn cho rule phức tạp và hành vi kích hoạt của Button/Link (không ép DSL cứng gây khó đọc):
-- **Ràng buộc giá trị:** `len:min-max` (VD: `len:1-25`), `range:min-max` (VD: `range:1-50`), `min-count:N`, `max-count:N` (VD: số tag/category/item chọn), `fmt:email|url|date|int|decimal`, `trim:Y|N`, `fullwidth:allow|convert|reject`, `forbid-chars:...`, `ext:jpg,png,eps`, `max-size:10MB`, `readonly`, `disabled`.
-- **Thời điểm & hành vi validate (bắt buộc ghi khi có validation; chỉ ghi khi đã probe thực tế, chưa thử ghi `AS-xx`):** `on:change|input|blur|submit`, `block-input:Y|N` *(có chặn nhập vượt ngưỡng không)*, `clear-on-err:Y|N` *(có tự xóa input/file khi sai không)*, `recover:input|blur|submit` *(sửa lại đúng thì lỗi tắt ngay hay sau lần submit kế tiếp)*.
-- Ví dụ field nhập liệu: `len:1-25; trim:Y; on:input+submit; block-input:N; recover:input; đếm cả ký tự full-width, vượt 25 đổi bộ đếm sang cảnh báo`.
-- Ví dụ file upload: `ext:jpg; max-size:10MB; on:change+submit; clear-on-err:Y; vượt 10MB bật cảnh báo ngay lúc chọn và xóa file`.
-- Ví dụ Button/Link: `Click gọi lưu cấu hình và khóa nút trong lúc chờ phản hồi` hoặc `Điều hướng cùng tab sang màn sửa; chỉ hiển thị khi bản ghi ở trạng thái cho phép sửa`.
+## 7. Quy Ước Viết Quy Tắc Trường (`§4.1`) — Ngôn Ngữ Tự Nhiên (`v2.4`)
+
+*(Thay thế Hybrid DSL của `v2.1`–`v2.3` bằng tiếng Việt súc tích, dễ hiểu ngay cho mọi thành viên QA:)*
+- Ghi đủ 4 ý cốt lõi **chỉ khi áp dụng** (tránh nhồi các ý thừa kiểu "không chặn gõ, không xóa khi lỗi" nếu đó là hành vi trình duyệt mặc định):
+  1. **Ràng buộc giá trị & biên:** VD *"1–25 ký tự (cắt khoảng trắng đầu/cuối; CJK tính 1 ký tự)"*, *"Chọn 1–50 tác phẩm"*, *"UI không giới hạn ký tự (giới hạn server: `AS-08`)"*.
+  2. **Thời điểm báo lỗi & tắt lỗi (nếu có validation):** VD *"Kiểm tra khi bấm `申請`, tắt lỗi ngay khi gõ lại"*.
+  3. **Ví dụ biên / ngoại lệ quan trọng (ngay inline nếu ngắn):** VD *"Toàn `\u3000` trả `0件`; chứa `&`/`#` bị cắt cụt `[OBS-01]`"*.
+  4. **Ghi chú nhánh chưa chạy runtime:** Gắn `[DOM-only]` + `(AS-xx)`.

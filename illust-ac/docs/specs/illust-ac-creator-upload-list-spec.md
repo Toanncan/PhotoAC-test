@@ -1,230 +1,214 @@
 # Đặc tả chức năng: Quản lý & Danh sách tác phẩm đã đăng (Creator Upload List)
 
-## 1. Tổng quan chức năng (Overview)
-- **URL tham chiếu:** `https://test-toan.ac-illust.com/creator/upload_lst.php`
-- **URL Route & Query Params:** `/creator/upload_lst.php`
-  - Query Params hỗ trợ: `limit`, `keywords`, `sort`, `narrow`, `ntagsec`, `tags50over`, `order`, `page`
-- **Ứng dụng / Site & Role khảo sát:** `Illust-AC` (`test-toan.ac-illust.com`, môi trường Staging, Desktop `1920x1080`) — `Creator` (Tài khoản đang đăng nhập: `イラストレーター` / `Rosyさん`) và kiểm tra chuyển hướng với `Guest`
-- **Mục đích chức năng:** Cho phép Creator theo dõi toàn bộ tác phẩm đã tải lên (`投稿イラスト一覧`), tìm kiếm theo tiêu đề/tag/ID, sắp xếp và lọc theo trạng thái kiểm duyệt, xem số liệu thống kê lượt tải & bản quyền thương mại, tải lại file gốc đã đăng, bật/tắt bán giấy phép thương mại (`ライセンス販売設定`), gán/tạo nhóm tác phẩm liên kết (`関連イラスト`), điều hướng chỉnh sửa (`編集`), mở trang chi tiết công khai (`公開ページ`), hoặc xóa/gửi yêu cầu xóa tác phẩm (`削除`).
-- **Màn hình liên kết (Data Continuity / Action Routes):**
-  - `/creator/upload.php` — Màn hình đăng tác phẩm mới (`イラストを投稿する`); tác phẩm mới đăng xuất hiện đầu danh sách tại đây với trạng thái `審査中`.
-  - `./upload.php?mode=read&no=<id>` — Màn hình chỉnh sửa tác phẩm (`編集`), chỉ mở được với tác phẩm đang ở trạng thái `審査中`.
-  - `/main/detail.php?id=<id>` (`target="_blank"`) — Trang công khai của tác phẩm (`公開ページ`).
-  - `/creator/theme.php` — Trang quản lý danh sách nhóm `関連イラストの管理` (truy cập từ menu trái).
-  - `/main/extra_license_terms.php` (`target="_blank"`) — Điều khoản giấy phép thương mại (`商品化ライセンス利用規約`, mở từ popover hướng dẫn).
-  - `https://help.freebie-ac.jp/detail/28` (`target="_blank"`) — Trang giải thích lý do không duyệt (`非公開理由`).
-  - `http://blog.acworks.co.jp/?p=3358` (`target="_blank"`) — Bài hướng dẫn `関連イラストとは`.
-- **Đối tượng sử dụng (User Role):** Chỉ dành cho tài khoản **Creator** đã đăng nhập.
+## 0. Thông tin tài liệu (Document Control)
+| Mục | Giá trị |
+|---|---|
+| Mã tài liệu | SPEC-IAC-CREATOR-UPLOAD-LIST |
+| Template version | v2.4 |
+| Spec version | 1.3 |
+| Loại Spec | As-Is (URL Survey) |
+| Screen Tier | Tier 1 (Core) |
+| Trạng thái | Draft |
+| Site / Môi trường / Viewport | Illust-AC (`ja-JP`) — Staging (`test-toan.ac-illust.com`) — Desktop Chrome 1920x1080 |
+| Khảo sát / Tham chiếu | Antigravity AI, 2026-12-14 — Không có tài liệu requirement gốc |
+| DOM Companion | [illust-ac-creator-upload-list-dom.md](./_dom/illust-ac-creator-upload-list-dom.md) |
 
-| Hành vi / Thành phần | Guest (Chưa đăng nhập) | Downloader (Free / Premium) | Creator |
+| Spec version | Ngày | Người | Thay đổi | Trạng thái sau thay đổi |
+|---|---|---|---|---|
+| 1.0 | 2026-12-14 | Antigravity AI | [content] Khởi tạo đặc tả v2.4 (Tester-First Lean) & tách DOM Companion từ khảo sát Staging | Draft |
+| 1.3 | 2026-12-14 | Antigravity AI | [content] Bổ sung nội dung 3 accordion thống kê, bảng ánh xạ query params `§1.3`, quy tắc modal `関連イラスト` & tách `AC-xx` đơn mục tiêu | Draft |
+
+## 1. Tổng quan & Phân quyền (Overview)
+| Mục | Giá trị |
+|---|---|
+| URL tham chiếu | `https://test-toan.ac-illust.com/creator/upload_lst.php` |
+| URL Route | `/creator/upload_lst.php` |
+| Tiêu đề / Header | `<title>`: `イラストACマイページ`; `<h1>`: `投稿イラスト一覧`; Header hiện `イラストレーター` + `<Tên Creator>さん`, menu trái active `投稿イラスト一覧` |
+| Role khảo sát | `Guest`, `Creator` |
+| Mục đích & Đường vào | Quản lý tác phẩm đã đăng (tìm, lọc, sắp xếp, xem thống kê, tải gốc, bản quyền, ảnh đại diện, nhóm `関連イラスト`, sửa/xóa); vào từ menu `投稿イラスト一覧` |
+| Lưu ý nghiệp vụ | Thống kê đồng bộ `英語版サイト`/`デザインAC`, cập nhật nửa đêm `JST` (`AS-06`), chia theo định dạng từ `2018/01/01`; thumbnail mới có thể trễ vài giờ; xóa quá hạn chờ admin duyệt & gửi email (`AS-06`) |
+| Ngoài phạm vi | Header/Footer chung, quảng cáo ngoài, chi tiết màn đích (`/creator/upload.php`, `/creator/theme.php`, `/main/detail.php`) |
+
+### 1.1 Truy cập & Phân quyền (Access Matrix)
+| Hành vi | Guest | Free / Premium User | Creator |
 |---|---|---|---|
-| **Truy cập `/creator/upload_lst.php`** | Chuyển hướng tới `/creator/?back_url=%2Fcreator%2Fupload_lst.php` (`イラストAC　イラストレーター　ログイン`) | `[Assumption / Cần xác nhận với PO/Dev: Bị chặn hoặc chuyển hướng sang trang đăng nhập/đăng ký Creator]` | ✅ Truy cập đầy đủ màn hình `投稿イラスト一覧` |
+| Mở `/creator/upload_lst.php` | Redirect `/creator/?back_url=%2Fcreator%2Fupload_lst.php` (`ログイン`) | Chưa kiểm chứng (`AS-01`) | Truy cập đầy đủ (`編集`/`削除` theo Decision Table `§5`) |
 
----
+### 1.2 Màn hình liên kết
+| Trigger | Màn đích | Cách mở | Điều kiện / Khi quay lại |
+|---|---|---|---|
+| `関連イラストとは` (`FLD-04`) | `http://blog.acworks.co.jp/?p=3358` | Tab mới | Trang hướng dẫn nhóm liên kết |
+| `編集` (`FLD-08`) | `./upload.php?mode=read&no=<id>` (`illust-ac-creator-upload-spec.md`) | Cùng tab | Chỉ hiện khi `審査中`; Back về danh sách |
+| `公開ページ` / `非公開理由` (`FLD-10`) | `/main/detail.php?id=<id>` / `https://help.freebie-ac.jp/detail/28` | Tab mới | `公開ページ` luôn hiện; `非公開理由` chỉ hiện ở bài bị từ chối |
+| `JPEG`/`AI`/`EPS`/`PNG` (`FLD-12`) | Tải file gốc `<id>.<ext>` (`JPEG` ➔ `<id>.jpg`) | Download | Chỉ bật ở định dạng đã nộp (nhãn đỏ); giữ trang, không tính lượt tải thương mại |
+| Link trong popover `?` (`FLD-13`) | `/main/extra_license_terms.php` (`https://www.ac-illust.com/main/extra_license_terms.php`) | Tab mới | Điều khoản `商品化ライセンス利用規約` |
 
-## 2. Luồng người dùng & Trạng thái màn hình (User Flow & UI States)
-- **Happy Path (Tra cứu, Lọc & Quản lý tác phẩm):**
-  1. Creator truy cập `/creator/upload_lst.php`.
-  2. Hệ thống hiển thị tiêu đề `投稿イラスト一覧`, bộ đếm tổng số (`<N>件`), 3 dòng lưu ý hệ thống (`※...`), thanh tìm kiếm/lọc/sắp xếp, nút tạo `関連イラスト` và danh sách tác phẩm theo phân trang (mặc định `10` mục/trang, sắp xếp theo `登録日` giảm dần `降順▼`).
-  3. Creator nhập từ khóa/tag/ID vào `#keywords` và bấm nút kính lúp hoặc nhấn `Enter` để lọc theo từ khóa.
-  4. Creator bấm `並べ替え` để mở panel `#jq-search-setting-area`:
-     - Chọn một tiêu chí trong `ページ順` (`name_sort`): trang tải lại **ngay lập tức** và quay về trang 1.
-     - Chọn `1ページあたり` (`limit`) hoặc `状態` (`narrow`): lựa chọn chỉ được áp dụng và tải lại trang khi đóng panel (bấm lại `並べ替え` hoặc click ra ngoài vùng panel).
-     - Bấm nút `降順▼` / `昇順▲` để đảo chiều sắp xếp ngay lập tức.
-  5. Trên từng tác phẩm, Creator có thể mở rộng thống kê lượt tải (`▼`), mở accordion `この素材をダウンロード ▼` để tải lại file gốc, bật/tắt checkbox `販売する`/`販売しない`, thêm vào `関連イラスト`, mở `公開ページ`, bấm `編集` (với bài `審査中`), hoặc bấm `削除` (xóa trực tiếp với bài mới đăng, hoặc mở modal `#delReqModal` để gửi đơn yêu cầu xóa với bài đã quá thời hạn).
+### 1.3 Tham số URL (Query Params)
+| Param | Giá trị hợp lệ | Mặc định | Hành vi khi thiếu / sai / biên |
+|---|---|---|---|
+| `keywords` | Tiêu đề, tag hoặc `素材 ID` 8 số | Rỗng | Không khớp hoặc toàn `\u3000` *(khoảng trắng full-width)* ➔ `0件` (`ST-03`); chứa `&`/`#` bị cắt cụt `[OBS-01]` |
+| `sort` | 8 mã khớp `FLD-05`: `登録日` (`releasedate`), `ダウンロード数` (`dlrank`), `前日ダウンロード数` (`ystdlrank`), `英語版サイト・ダウンロード数` (`globaldlrank`), `英語版サイト・前日ダウンロード数` (`ystglobaldlrank`), `デザインAC・ダウンロード数` (`designdlrank`), `デザインAC・前日ダウンロード数` (`ystdesigndlrank`), `ライセンス販売の多い順` (`exlrank`). **Quy ước dấu `-`:** `登録日` ngược với 6 mục tải xuống (`desc`=`-releasedate`, `asc`=`releasedate`; 6 mục tải xuống: `desc`=`<mã>`, `asc`=`-<mã>`; `exlrank` luôn không dấu `-`) | `-releasedate` | Giá trị rác: không lỗi, giữ sắp xếp mặc định nhưng bỏ chọn mọi radio `ページ順` `[OBS-08]` |
+| `order` | `desc` (`降順▼`), `asc` (`昇順▲`) | `desc` | Giá trị rác: không lỗi, giữ thứ tự mặc định nhưng nhãn nút đổi sang `昇順▲` `[OBS-08]` |
+| `limit` | `10`, `50`, `100`, `200` | `10` | Giá trị rác hoặc `≤ 0`: fallback `10`/trang, bỏ chọn mọi radio `1ページあたり` `[OBS-08]` |
+| `narrow` | `""` (`公開／非公開すべて`), `disp` (`公開のみ`), `-disp_reviewed` (`非公開のみ`), `-disp_reviewing` (`再審査中のみ`) | `""` | Giá trị rác: fallback tất cả, bỏ chọn mọi radio `状態` `[OBS-08]` |
+| `page` | Số nguyên `1..N` | `1` | `0`/`-1`/`abc`: trang 1 (ẩn dòng `全<Total>件中...`); vượt tổng trang (VD `9999`): giữ `<N>件`, danh sách trống |
 
-- **Các trạng thái giao diện:**
-  - *Initial State:*
-    - Heading `h1`: `投稿イラスト一覧`, nhãn `投稿イラスト` và bộ đếm `<N>件` (thực tế khảo sát: `12件`).
-    - 3 dòng thông báo lưu ý:
-      - `※毎日深夜に更新されます。`
-      - `※ダウンロードのファイルタイプ別の数字は2018年1月1日以降の集計結果です。`
-      - `※素材のサムネイルが正常に表示されるまで、数時間かかる場合がございます。投稿には影響ございませんのでご了承ください。`
-    - Ô tìm kiếm `#keywords` trống, placeholder `タイトル、またはタグ、ID を入力してください。`.
-    - Panel `#jq-search-setting-area` đóng mặc định; lựa chọn mặc định: `登録日` (`releasedate`), `10` (`limit=10`), `公開／非公開すべて` (`narrow=""`); nút chiều là `降順▼` (`value="desc"`).
-    - Các accordion thống kê (`総ダウンロード ▼`, `前日ダウンロード ▼`, `ライセンス販売 ▼`, `この素材をダウンロード ▼`) đều ở trạng thái thu gọn mặc định.
-    - Dưới danh sách hiển thị phân trang `ul.ac-pagination` và dòng tóm tắt `全12件中1 - 10件` (khi tổng số > `limit`).
-  - *Loading State:*
-    - Số liệu `デザインAC前日ダウンロード` khởi tạo hiển thị `- DL` và được nạp bất đồng bộ qua `POST /main/ajax/design_downloads.php`.
-    - Trong modal `#formCreateThemeModal`, khi tìm kiếm tác phẩm, vùng `.illust-items-body-list` hiển thị spinner `<i class="fa fa-spin fa-spinner">` trong lúc chờ `GET /creator/ajax/upload_lst_json.php`.
-    - Khi gửi đơn xóa trên `#delReqModal`, nút `申請` tạm thời `disabled` cho đến khi request hoàn tất.
-  - *Empty State (0 kết quả):*
-    - Quan sát thực tế khi lọc `公開のみ` (`narrow=disp`), `再審査中のみ` (`narrow=-disp_reviewing`) hoặc tìm từ khóa không tồn tại (`keywords=zzzz_no_match_99999`): bộ đếm hiển thị `0件`, ô `#keywords` giữ nguyên từ khóa vừa nhập, không render card tác phẩm, không có thông báo trống riêng và ẩn hoàn toàn thanh phân trang cùng dòng `全N件中...`.
-  - *Trạng thái kiểm duyệt của từng Tác phẩm (Item Status States):*
-    - **Đang chờ duyệt (`審査中`):** Hiển thị thông báo `現在、この作品は「審査中」ため、非公開となっております。`. Có link `編集` (`./upload.php?mode=read&no=<id>`), `削除` (xóa trực tiếp `?mode=del&no=<id>` nếu mới đăng — VD ID `28091362` đăng `2026.12.04`; hoặc mở `#delReqModal` nếu đã quá thời hạn — VD ID `28023862` đăng `2026.11.03`), và `公開ページ` (`/main/detail.php?id=<id>`).
-    - **Bị từ chối / Không duyệt (Rejected):** Hiển thị thông báo `現在、この作品は「<Lý do>」ため、非公開となっております。` + link `非公開理由` (`https://help.freebie-ac.jp/detail/28`, `target="_blank"`) + `公開をご希望の場合は、新規ご投稿お願いします。`. Nếu kiểm duyệt viên để lại gợi ý, hiển thị thêm dòng `再審査に関するヒント：<Nội dung>` (quan sát ở ID `28014799`: `再審査に関するヒント：data test`). Các lý do quan sát thực tế: `その他の理由`, `データに不備がある`, `わいせつ、暴力、その他公序良俗に反する内容を含んでいる`. Không có link `編集`; link `削除` mở `#delReqModal` (với các bài đã quá thời hạn).
-    - **Đã công khai (`公開`):** `[Assumption / Cần xác nhận với PO/Dev: Tài khoản khảo sát hiện có 0 bài 公開; theo cấu trúc DOM và bản khảo sát trước, bài công khai không có hộp thông báo 非公開, không có link 編集 và 削除 mở #delReqModal khi quá thời hạn.]`
-  - *Validation / Error State:*
-    - **Modal `#delReqModal`:** Bỏ trống `textarea[name="reason"]` và bấm `申請` ➔ hiển thị lỗi inline `<small class="text-danger mt-1" for="reason">削除理由は必須です。</small>`, thêm class `text-danger mt-1` vào textarea và chặn gửi request.
-    - **Modal `#formCreateThemeModal`:**
-      - Bấm `関連イラストに設定する` (`#submit_btn`) khi tiêu đề trống hoặc > 25 ký tự ➔ vùng `.form-validate-container` chứa `#ttl` nhận class `.error` (đổi viền/chữ sang `#D73A4F`).
-      - Nhập > 25 ký tự vào `#ttl` ➔ `#caution1` đổi động thành `文字数が超過しています。(<N>文字)`.
-      - Chưa chọn tác phẩm nào (`0/50`) khi bấm `#submit_btn` ➔ vùng `.form-validate-container` chứa `#numberOfIllustItemChoosed` nhận class `.error`.
-      - Chọn quá 50 tác phẩm ➔ hiển thị alert lỗi `これ以上選択できません。`.
-      - Bấm `検索` khi `#appendedInput` trống ➔ input nhận class `.error`; đổi dropdown `.sort-value` khi `#appendedInput` trống ➔ bật popover tạm thời `キーワードの入力は必須です`.
-  - *Confirmation State:*
-    - Khi gỡ một nhóm `関連イラスト` đã gán khỏi tác phẩm (`.btn-delete-theme`): bật hộp thoại trình duyệt `confirm('削除してもよろしいでしょうか？')`; bấm Cancel giữ nguyên, bấm OK mới gọi `POST /creator/theme.php?mode=deltheme`.
-    - Link xóa trực tiếp `?mode=del&no=<id>` **không có** hộp thoại `confirm()` phía client (`onclick` trống, không gắn event listener).
-  - *Success State:*
-    - **Toggle `ライセンス販売設定`:** Label `#ex-status-<id>` đổi ngay giữa `販売する` và `販売しない`, gửi `POST /creator/ajax/set_sell_ex.php` (`200 OK`) và bền vững sau khi tải lại trang.
-    - **Gửi đơn xóa trên `#delReqModal`:** Khi `POST /creator/theme_delrequest.php` trả về `error == false`: ẩn `#content-del`, hiển thị `#notify-success` (`イラスト削除申請を受け付けました。`) và đặt `pointer-events: none` lên `#del-id-<id>`.
-    - **Tạo nhóm trên `#formCreateThemeModal`:** Khi `POST /creator/theme.php?mode=save` hoàn tất: hiển thị thông báo kết quả từ server trong `.illust-items-body-list`, tự reset form sau 3 giây và tải lại trang khi đóng modal.
+- **Giữ trạng thái lọc:** Đổi tìm kiếm/sắp xếp/lọc/đảo chiều đều giữ các bộ lọc còn lại và reset `page=1`; đặt ảnh đại diện (`FLD-11`) hoặc bấm `いいえ` (`FLD-15`) xóa hết query params.
 
----
+## 2. Điều kiện dữ liệu kiểm thử (Preconditions)
+| Mục | Giá trị |
+|---|---|
+| Tài khoản / Role | `Creator` đã login trên Staging (`test-toan.ac-illust.com`); phiên `Guest` (không cookie) |
+| Dữ liệu chuẩn bị | `> 10` tác phẩm (để có phân trang `10`/trang): bài `審査中` mới đăng, bài quá hạn, bài bị từ chối (có/không có `再審査に関するヒント`), và bài `公開` (cần bổ sung cho `AS-02`/`AS-04`) |
+| An toàn dữ liệu | **Không hoàn tác:** Gửi đơn xóa qua modal (`申請`) không hủy được trên UI — chỉ chạy trên data test Staging. Khi thử xóa trực tiếp, upload mới bài `qa_...` rồi xóa để giữ tổng `> 10`; khôi phục `販売する` & ảnh đại diện sau test |
 
-## 3. Đặc tả thành phần & Trường dữ liệu (UI & Field Specifications)
+## 3. Luồng sử dụng & Trạng thái màn hình
+**Luồng chính (Happy Path):**
+1. Mở `/creator/upload_lst.php`, xem tổng `<N>件`, danh sách thẻ tác phẩm (`10`/trang, mặc định `登録日` `降順▼`) và thanh phân trang.
+2. Tìm kiếm theo tiêu đề/tag/`素材 ID`, hoặc mở `並べ替え` chọn sắp xếp/số mục/trạng thái và đảo chiều `降順▼`/`昇順▲`.
+3. Trên từng thẻ tác phẩm: mở 4 accordion xem thống kê/tải file gốc, bật/tắt `ライセンス販売設定`, đặt ảnh đại diện Illustrator, quản lý nhóm `関連イラスト設定`, hoặc chuyển sang `編集`/`公開ページ`.
+4. Xóa tác phẩm theo 2 nhánh: xác nhận banner 2 bước (`はい`/`いいえ`) với bài mới đăng, hoặc gửi lý do qua modal `イラスト削除申請` với bài quá hạn.
 
-### 3.1. Thanh công cụ Tìm kiếm, Sắp xếp, Lọc & Liên kết (`#jq-search-form` & `#jq-search-setting-area`)
+| ID | Trạng thái | Điều kiện & Hiển thị chính |
+|---|---|---|
+| ST-01 | Đã tải (Initial) | `投稿イラスト一覧`, `<N>件`, thanh công cụ (`並べ替え` đóng, `降順▼`), tối đa `limit` thẻ (4 accordion đóng), phân trang khi `Total > limit` |
+| ST-02 | Đang tải (Loading) | `デザインAC前日ダウンロード` nạp bất đồng bộ từ `- DL`; modal nhóm hiện spinner lúc tìm; `申請` khóa tạm lúc gửi |
+| ST-03 | Trống (`0件`) | Giữ từ khóa tìm, `0` thẻ, ẩn phân trang, không có câu trống riêng |
+| ST-04 | Banner xóa trực tiếp | Bấm `削除` bài mới đăng: banner đỏ đầu trang kèm `MSG-16`, `はい`, `いいえ`, `×` |
+| ST-05 | Lỗi trên Modal | Sai điều kiện ở modal xóa/nhóm: tô đỏ vùng lỗi, hiện `MSG-09`/`MSG-13` (nếu có) và chặn gửi |
+| ST-06 | Xóa trực tiếp xong | Bấm `はい`: reload, bật `MSG-17`, gỡ bài & giảm `<N>件` đi `1` |
+| ST-07 | Đã gửi đơn xóa | Bấm `申請` hợp lệ: ẩn form, hiện `MSG-14`, khóa `削除` (sau F5 ➔ `削除申請済`) |
+| ST-08 | Lưu nhóm xong | `[DOM-only]` Hiện thông báo server trong modal, xóa phân trang lưới, tự reset form sau `3s` để tạo tiếp; đóng modal sẽ tải lại trang (`AS-04`) |
 
-| STT | Tên trường / Label gốc trên UI | Loại | Bắt buộc (Y/N/-) | Giá trị mặc định / Options | Quy tắc kiểm tra (Validation) & Hành vi |
+- **Reload (F5) / Back-Forward:** F5 giữ bộ lọc và thay đổi đã lưu (`ライセンス販売設定`, ảnh đại diện, `削除申請済`), đóng accordion & mất dữ liệu chưa lưu trên modal; Back/Forward khôi phục đúng trang (`AS-06`).
+
+## 4. Thành phần giao diện & Quy tắc nhập liệu
+**Bản đồ vùng UI:** `4.1.1` Thanh công cụ & Panel `並べ替え` (`FLD-01`–`07`) · `4.1.2` Thẻ tác phẩm (`FLD-08`–`14`) · `4.1.3` Banner xóa, Phân trang & Modal xóa (`FLD-15`–`18`) · `4.1.4` Modal tạo nhóm `関連イラスト` (`FLD-19`–`22`) · `4.2` Vùng chỉ đọc (`FLD-23`–`25`).
+
+### 4.1 Thành phần tương tác
+
+#### 4.1.1 Thanh công cụ & Panel bộ lọc `並べ替え`
+| ID | Tên trên UI | Loại | Bắt buộc | Mặc định / Options | Quy tắc & Hành vi |
 |---|---|---|---|---|---|
-| 1 | **Ô tìm kiếm** (`#keywords`, `name="keywords"`) | Text Input | N | Trống.<br>Placeholder: `タイトル、またはタグ、ID を入力してください。` | Không đặt `maxlength` trên HTML. Nhấn `Enter` (`onkeydown="if(event.keyCode==13) updateRecords();"`) hoặc bấm nút kính lúp (`button[onclick="updateRecords();"]`) sẽ reload trang kèm `keywords=<encoded>` và đặt về trang 1. Giữ nguyên giá trị sau khi reload. |
-| 2 | **Nút tìm kiếm** (`button[onclick="updateRecords();"]`) | Submit/Action Button | - | Enabled | Gọi `updateRecords()`, tải lại `/creator/upload_lst.php` với toàn bộ tham số lọc/sắp xếp hiện hành. |
-| 3 | **Nút mở bảng lọc** (`並べ替え`, `a#並べ替え`) | Dropdown Toggle | - | Đóng (`#jq-search-setting-area` ẩn) | Click để mở/đóng panel `#jq-search-setting-area`. Khi đóng panel (bấm lại hoặc click ra ngoài vùng panel), nếu `limit` hoặc `narrow` thay đổi sẽ gọi `updateRecords()`. |
-| 4 | **Sắp xếp theo — `ページ順`** (`input[name="name_sort"]`) | Radio Group (8 options) | - | Mặc định: `登録日` (`#releasedate`, `value="releasedate"`) | **8 tùy chọn:**<br>1. `登録日` (`releasedate`)<br>2. `ダウンロード数` (`dlrank`)<br>3. `前日ダウンロード数` (`ystdlrank`)<br>4. `英語版サイト・ダウンロード数` (`globaldlrank`)<br>5. `英語版サイト・前日ダウンロード数` (`ystglobaldlrank`)<br>6. `デザインAC・ダウンロード数` (`designdlrank`)<br>7. `デザインAC・前日ダウンロード数` (`ystdesigndlrank`)<br>8. `ライセンス販売の多い順` (`exlrank`)<br>**Hành vi:** Khi chọn radio bất kỳ sẽ cập nhật hidden `input[name="sort"]` và **tải lại trang ngay lập tức** (reset về trang 1). Riêng chọn `exlrank` tự ép `order=desc` và `sort=exlrank`. |
-| 5 | **Số lượng/trang — `1ページあたり`** (`input[name="limit"]`) | Radio Group (4 options) | - | Mặc định: `10` (`#limit-10`) | **4 tùy chọn:** `10` (`#limit-10`), `50` (`#limit-50`), `100` (`#limit-100`), `200` (`#limit-200`). Chưa reload ngay khi chọn; chỉ áp dụng (`limit=`) khi đóng panel hoặc click ra ngoài. |
-| 6 | **Trạng thái — `状態`** (`input[name="narrow"]`) | Radio Group (4 options) | - | Mặc định: `公開／非公開すべて` (`value=""`) | **4 tùy chọn:**<br>1. `公開／非公開すべて` (`""`)<br>2. `公開のみ` (`#disp`, `value="disp"`)<br>3. `非公開のみ` (`#-dispreviewed`, `value="-disp_reviewed"`) — lọc các tác phẩm đã duyệt nhưng bị ẩn/từ chối.<br>4. `再審査中のみ` (`#-dispreviewing`, `value="-disp_reviewing"`) — lọc tác phẩm tái thẩm định (không gồm bài `審査中` mới đăng lần đầu).<br>Chưa reload ngay khi chọn; áp dụng khi đóng panel hoặc click ra ngoài. |
-| 7 | **Chiều sắp xếp** (`button.order-select-data[name="order"]`) | Toggle Button | - | `降順▼` (`value="desc"`) | Đảo qua lại giữa `降順▼` (`desc`) và `昇順▲` (`asc`) và **reload trang ngay lập tức**. Với `releasedate`: `desc` ➔ `sort=-releasedate`, `asc` ➔ `sort=releasedate`. Với các tiêu chí rank khác: `desc` ➔ `sort=<name>`, `asc` ➔ `sort=-<name>`. Với `exlrank`: luôn giữ `sort=exlrank`. |
-| 8 | **新しい関連イラストを追加する** (`button.btn-trigger-form-create-theme`) | Button | - | Enabled | Reset form và mở modal `#formCreateThemeModal` (`新しい関連イラストを追加する`). |
-| 9 | **関連イラストとは** (`a[href="http://blog.acworks.co.jp/?p=3358"]`) | External Link | - | Enabled | Mở bài hướng dẫn trên blog ở tab mới (`target="_blank"`). |
+| FLD-01 | `タイトル、またはタグ、ID を入力してください。` + kính lúp | Text Input + Button | N | Trống | `Enter`/click kính lúp để tìm & về trang 1; không trim (toàn `\u3000` *(khoảng trắng full-width)* ➔ `0件`); UI không giới hạn độ dài; chứa `&`/`#` (VD `花&植物`, `花#植物`) bị cắt cụt `[OBS-01]` |
+| FLD-02 | `並べ替え` *(Mở bộ lọc)* | Dropdown Toggle | - | Đóng | Mở/đóng panel lọc; đóng hoặc click ngoài mới áp dụng `FLD-06`/`FLD-07` (`BR-03`) |
+| FLD-03 | `降順▼` / `昇順▲` *(Đảo chiều)* | Toggle Button | - | `降順▼` | Đảo chiều & reload ngay về trang 1; ở `ライセンス販売の多い順` đổi nhãn nhưng dữ liệu không đổi `[OBS-05]` |
+| FLD-04 | `新しい関連イラストを追加する` + `関連イラストとは` | Button + Link | - | Enabled | Nút mở modal tạo nhóm sạch form (`4.1.4`); link mở hướng dẫn ở tab mới |
+| FLD-05 | `ページ順` *(Sắp xếp)* | Radio Group (8) | - | Mặc định `登録日`. Options: `登録日`, `ダウンロード数`, `前日ダウンロード数`, `英語版サイト・ダウンロード数`, `英語版サイト・前日ダウンロード数`, `デザインAC・ダウンロード数`, `デザインAC・前日ダウンロード数`, `ライセンス販売の多い順` | Chọn radio bất kỳ reload **ngay lập tức** về trang 1; `ライセンス販売の多い順` tự ép `降順▼` `[OBS-08]` |
+| FLD-06 | `1ページあたり` *(Số mục/trang)* | Radio Group (4) | - | Mặc định `10` (`10`, `50`, `100`, `200`) | Chỉ áp dụng khi đóng panel hoặc click ngoài (`BR-03`, `[OBS-08]`) |
+| FLD-07 | `状態` *(Lọc trạng thái)* | Radio Group (4) | - | Mặc định `公開／非公開すべて` (`公開のみ`, `非公開のみ`, `再審査中のみ`) | Áp dụng khi đóng panel/click ngoài (`BR-03`, `[OBS-08]`). `非公開のみ` chỉ lọc bài bị từ chối; `再審査中のみ` chỉ lọc tái thẩm định (không gồm `審査中` lần đầu) |
 
-### 3.2. Thành phần & Dữ liệu trên mỗi Tác phẩm (Illustration Item Row)
-
-| STT | Tên trường / Label gốc trên UI | Loại | Bắt buộc (Y/N/-) | Giá trị mặc định / Options | Quy tắc kiểm tra (Validation) & Hành vi |
+#### 4.1.2 Hành động trên từng thẻ tác phẩm
+| ID | Tên trên UI | Loại | Bắt buộc | Mặc định / Options | Quy tắc & Hành vi |
 |---|---|---|---|---|---|
-| 1 | **Ảnh Thumbnail** (`img`) | Image | - | Ảnh xem trước của tác phẩm | Hiển thị ảnh đại diện của tác phẩm trong cột trái. |
-| 2 | **Liên kết hành động** (`編集` / `削除` / `公開ページ`) | Action Links | - | Phụ thuộc trạng thái & thời gian đăng | - `編集` (`./upload.php?mode=read&no=<id>`, cùng tab): chỉ hiển thị khi trạng thái là `審査中`.<br>- `削除`: hiển thị link trực tiếp `?mode=del&no=<id>` (không có confirm phía client) cho tác phẩm mới đăng trong thời hạn cho phép; hiển thị `#del-id-<id>` (`a.del-request[data-id="<id>"]`) mở modal `#delReqModal` cho tác phẩm đã quá thời hạn (áp dụng cho cả `審査中`, bị từ chối và `公開`).<br>- `公開ページ` (`/main/detail.php?id=<id>`, `target="_blank"`): luôn hiển thị, mở trang chi tiết tác phẩm ở tab mới. |
-| 3 | **イラストレーター一覧ページに使用** (`a[href^="?mode=update_profile_image&prof_illust_id="]`) | Action Button/Link | - | Enabled | Điều hướng cùng tab kèm `mode=update_profile_image&prof_illust_id=<id>` để đặt ảnh tác phẩm làm ảnh đại diện trên trang danh sách Illustrator. `[Assumption / Cần xác nhận với PO/Dev: Chưa bấm thử để tránh thay đổi ảnh đại diện tài khoản test.]` |
-| 4 | **Khối thống kê & Accordion** | Collapsible Stats | - | Đóng mặc định (`▼`) | Gồm 6 mục:<br>- `総ダウンロード ▼` (`a[href="#total-download-<id>"]`): mở chi tiết `JPEG`, `AI・EPS`, `PNG`.<br>- `前日ダウンロード ▼` (`a[href="#download-yesterday-<id>"]`): mở chi tiết `JPEG`, `AI・EPS`, `PNG`.<br>- `英語版サイト前日ダウンロード` (`<N> DL`, không mở rộng).<br>- `デザインAC前日ダウンロード` (tải bất đồng bộ qua `/main/ajax/design_downloads.php`, hiển thị `- DL` khi chưa có số liệu).<br>- `ライセンス販売 ▼` (`a[href="#license-sale<id>"]`): hiển thị số lượt (`<N> 回`).<br>- `NICE` (`<N> 回`, không mở rộng). |
-| 5 | **Accordion tải lại file — `この素材をダウンロード ▼`** (`a[href="#download-item-<id>"]`) | Collapsible Links | - | Đóng mặc định | Khi mở rộng hiển thị 4 định dạng `JPEG`, `AI`, `EPS`, `PNG`. Định dạng **có file** render dạng `<a class="badge badge-danger">` trỏ tới `/../main/dl.php?qu_d=<dir>&qu_n=<id>&qu_t=<ext>&fr=illlist`; định dạng **không có file** render `<span class="badge badge-secondary">` không thể click tải. |
-| 6 | **Bảng Metadata tác phẩm** (`table`) | Readonly Table | - | Dữ liệu tác phẩm | Gồm các hàng cố định:<br>- `投稿日` (`YYYY.MM.DD`)<br>- `素材 ID` (số nguyên 8 chữ số)<br>- `タイトル`<br>- `投稿データ`: 4 badge `JPEG`, `AI`, `EPS`, `PNG` (`badge-danger` = đã nộp, `badge-secondary` = chưa nộp)<br>- `タグ` (danh sách tag ngăn cách bằng dấu phẩy; có nút `.show-more-btn` `▲` ẩn khi ngắn)<br>- `カテゴリー`<br>- `コメント` (có nút `.show-more-btn` `▲` ẩn khi ngắn) |
-| 7 | **ライセンス販売設定** (`#ex-setting-<id>`, label `#ex-status-<id>`) + Icon trợ giúp (`i.fa-question-circle[data-toggle="popover"]`) | Checkbox + Hover Popover | N | `販売する` (checked) / `販売しない` (unchecked) | Hover icon `?` mở popover giải thích: `商品化ライセンス販売設定とは？`, giá cố định `3,300円（税込）`, chia sẻ `2,000円分` vào điểm tải và link `/main/extra_license_terms.php` (`target="_blank"`). Click vào label `#ex-status-<id>` đổi trạng thái ngay trên UI và gửi `POST /creator/ajax/set_sell_ex.php` (`mode=settingexflg`, `data_id`, `sell_exl_flg=0|1`). Nếu server trả `status === 'error'` thì hiện `alert(res.message)`. |
-| 8 | **関連イラスト設定** (`.manage-theme-container-<id>`) | Dropdown + Chosen List | N | Chưa gắn theme nào.<br>Ghi chú: `※ 設定しない場合は、DLページに自動で選択された関連画像を表示します` | Nút `関連イラストに追加する` (`a.dropdown-toggle`) mở danh sách theme có sẵn để gắn tối đa **5** theme/tác phẩm (`POST /creator/theme.php?mode=settheme`) và gỡ qua `.btn-delete-theme` kèm `confirm('削除してもよろしいでしょうか？')` (`POST /creator/theme.php?mode=deltheme`). **Ghi nhận lệch thực tế trên Staging:** xem Mục 5. |
-| 9 | **Hộp trạng thái không công khai** | Status Notice | - | Hiển thị khi không ở trạng thái `公開` | - `審査中`: `現在、この作品は「審査中」ため、非公開となっております。`<br>- Bị từ chối: `現在、この作品は「<Lý do>」ため、非公開となっております。` + link `非公開理由` (`https://help.freebie-ac.jp/detail/28`, `target="_blank"`) + `公開をご希望の場合は、新規ご投稿お願いします。` (+ dòng tùy chọn `再審査に関するヒント：<Nội dung>`). |
+| FLD-08 | `編集` *(Chỉnh sửa)* | Link | - | Chỉ hiện khi `審査中` | Mở cùng tab sang màn sửa; ẩn ở bài bị từ chối & `公開` (`BR-01`, `AS-02`) |
+| FLD-09 | `削除` / `削除申請済` | Action Link / Label | - | Theo trạng thái & hạn | Mới đăng: banner `ST-04`; quá hạn: modal xóa (ID không tồn tại không bật `MSG-15` `[OBS-04]`); sau gửi đơn & F5 ➔ nhãn tĩnh `削除申請済` (`BR-01`, `BR-02`) |
+| FLD-10 | `公開ページ` & `非公開理由` | Links | - | `公開ページ` luôn hiện; `非公開理由` ở bài từ chối | Mở ở tab mới |
+| FLD-11 | `イラストレーター一覧ページに使用` / `...使用中` | Action Link / Label | - | Mặc định `...に使用` | Cập nhật ảnh đại diện Illustrator, reload URL gốc (xóa lọc). Luôn tối đa `1` bài được chọn: chọn bài mới thì bài cũ tự quay về link `...に使用`; nhãn đỏ `...使用中` là nhãn tĩnh không click để hủy được |
+| FLD-12 | 4 accordion: `総ダウンロード ▼`, `前日ダウンロード ▼`, `ライセンス販売 ▼`, `この素材をダウンロード ▼` | Accordions + Download | - | Đều đóng mặc định | Mở/đóng độc lập:<br>• `総ダウンロード` (`<N> DL`): 3 cột `JPEG`/`AI・EPS`/`PNG` (hover số `JPEG`/`PNG` hiện tooltip `イラストAC：<N>回` / `デザインAC：<N>回`)<br>• `前日ダウンロード` (`<N> DL`): 3 cột `JPEG`/`AI・EPS`/`PNG`<br>• `ライセンス販売` (`<N> 回`): 1 ô tổng lượt bán (`<N>`)<br>• `この素材をダウンロード`: 4 nhãn `JPEG`/`AI`/`EPS`/`PNG`; nhãn đỏ tải file gốc `<id>.<ext>` (`JPEG` ➔ `<id>.jpg`, không tính lượt tải thương mại; `AI`/`EPS`/`PNG` `[DOM-only]` `AS-05`), xám không click được |
+| FLD-13 | `ライセンス販売設定` (`販売する`/`販売しない`) & `?` | Toggle + Popover | N | Theo trạng thái lưu | Mở thao tác trên mọi trạng thái bài đã quan sát (kể cả `審査中`, từ chối, `削除申請済`); click đổi nhãn tức thì & lưu sau F5 (`[DOM-only]` lỗi server bật `alert` `AS-05`). Hover `?` hiện `商品化ライセンス販売設定とは？`, giá `3,300円（税込）`, chia sẻ `2,000円分` & link `https://www.ac-illust.com/main/extra_license_terms.php` (rời chuột `300ms` ẩn) |
+| FLD-14 | `関連イラスト設定` ➔ `関連イラストに追加する` | Dropdown | N | Ghi chú: `※ 設定しない場合は、DLページに自動で選択された関連画像を表示します` | `0` nhóm mở menu trắng thay vì `MSG-07` `[OBS-02]`; `[DOM-only]` tối đa `5` nhóm/bài (mỗi nhóm đã gán hiện thẻ tên + nút `削除`, bấm bật `MSG-08`; nhóm đạt `50` bài tự ẩn khỏi dropdown; lỗi server bật `alert` & reload) (`AS-04`) |
 
-### 3.3. Modal Tạo nhóm tác phẩm liên kết (`#formCreateThemeModal`)
-
-| STT | Tên trường / Label gốc trên UI | Loại | Bắt buộc (Y/N/-) | Giá trị mặc định / Options | Quy tắc kiểm tra (Validation) & Hành vi |
+#### 4.1.3 Banner xóa trực tiếp, Phân trang & Modal `イラスト削除申請`
+| ID | Tên trên UI | Loại | Bắt buộc | Mặc định / Options | Quy tắc & Hành vi |
 |---|---|---|---|---|---|
-| 1 | **Tiêu đề modal** (`.modal-header h1`) | Heading | - | `新しい関連イラストを追加する` | Khi ở chế độ sửa (từ trang quản lý theme) đổi thành `関連イラストの編集`. |
-| 2 | **Tiêu đề nhóm** (`#ttl`, `name="title"`) | Text Input | **Y** | Trống. Placeholder: `タイトル`.<br>Gợi ý `#caution1`: `タイトルが未入力です。（最大25文字）` | Kiểm tra động theo sự kiện `onkeyup="ttlCheck()"`:<br>- `0` ký tự: `タイトルが未入力です。（最大25文字）`<br>- `1–25` ký tự: `ただいま<N>文字です。`<br>- `> 25` ký tự: `文字数が超過しています。(<N>文字)`<br>Không có thuộc tính HTML `maxlength`; khi submit nếu trống (sau trim) hoặc `> 25` ký tự sẽ gắn class `.error` lên `.form-validate-container` và chặn submit. |
-| 3 | **Ô tìm kiếm tác phẩm trong modal** (`#appendedInput`, `name="keywords"`) + Nút **`検索`** (`button.add-on`) | Text Input + Button | **Y** *(khi tìm)* | Trống. Placeholder: `イラストを検索する` | Nếu bấm `検索` khi rỗng: gắn `.error` lên input và không gọi API. Khi có từ khóa: gọi `GET /creator/ajax/upload_lst_json.php?keywords=<kw>&sort=<sort>` để hiển thị lưới ảnh cho phép chọn. |
-| 4 | **Sắp xếp kết quả tìm trong modal** (`select.sort-value`) | Select Dropdown (6 options) | N | Mặc định: `登録の新しい順` (`-releasedate`) | **6 tùy chọn:** `登録の新しい順` (`-releasedate`), `登録の古い順` (`releasedate`), `ダウンロードの多い順` (`dlrank`), `ダウンロードの少ない順` (`-dlrank`), `前日ダウンロードの多い順` (`ystdlrank`), `前日ダウンロードの少ない順` (`-ystdlrank`). Đổi option tự động submit tìm kiếm; nếu ô từ khóa đang trống sẽ hiện popover `キーワードの入力は必須です`. |
-| 5 | **Bộ đếm & Khu vực chọn tác phẩm** (`#numberOfIllustItemChoosed`, `.illust-items-body-list`) | Counter + Selectable Grid | **Y** *(1–50)* | Text: `設定するイラストを1枚から50枚まで選択してください。 (0/50)`.<br>Trống ban đầu: `イラスト検索でイラストが表示します。` | Click ảnh `.data-item` để chọn/bỏ chọn (`.active`), tối thiểu 1 và tối đa **50** tác phẩm. Nếu chọn quá 50: hiện alert lỗi `これ以上選択できません。`. Hỗ trợ 2 nút thao tác nhanh: **`全選択`** (`.btn-select-all`) và **`全解除`** (`.btn-remove-all`). |
-| 6 | **選択したイラストを一覧で見る** (`#btn-show-selected-items`) | Button | - | Enabled | Chuyển vùng lưới sang chế độ xem danh sách các tác phẩm đã chọn (phân trang client-side 25 mục/trang). |
-| 7 | **関連イラストに設定する** (`#submit_btn`) | Submit Button | - | Enabled | Validate tiêu đề (`1–25` ký tự) và số tác phẩm (`1–50`). Hợp lệ sẽ khóa nút (`disabled`) và gửi `POST /creator/theme.php?mode=save` (`title`, `data_items`, `theme_id`). |
-| 8 | **閉じる** (`.btn-close-modal`) & **`×`** (`#close`) | Close Buttons | - | Enabled | Đóng modal và reset toàn bộ form. Nếu trong phiên mở modal đã tạo thành công ít nhất 1 nhóm (`hasCreatedTheme = true`), đóng modal sẽ tự reload trang `/creator/upload_lst.php`. |
+| FLD-15 | Banner `ST-04`: `はい` / `いいえ` / `×` | Links + Close | - | Chỉ hiện ở `ST-04` | `はい` xóa vĩnh viễn (`ST-06`, `MSG-17`); `いいえ` hủy & reload URL gốc (xóa lọc); `×` ẩn banner |
+| FLD-16 | Thanh phân trang | Pagination Bar | - | Hiện khi `Total > limit` | Nút trước (disabled trang 1), số trang (active trang hiện tại), nút sau (disabled trang cuối) & dòng `全<Total>件中<Start> - <End>件` |
+| FLD-17 | `■イラストの削除理由をご入力ください。` *(Lý do xóa)* | Textarea | Y | Trống (dưới vùng đối chiếu tác phẩm) | Trim khoảng trắng half/full-width (`""`, `"   "`, `"　　　"` ➔ chặn & hiện `MSG-13`); tắt lỗi khi gõ lại; UI không đặt `maxlength` (server: `AS-05`); đóng/mở lại giữ lý do cũ `[OBS-09]` |
+| FLD-18 | `申請` *(Gửi đơn xóa)* | Submit Button | - | Enabled (khóa lúc gửi) | Validate `FLD-17` ở Client; hợp lệ gửi đơn ➔ `ST-07` (`MSG-14`). Đóng modal: `×`, nền mờ hoặc `ESC` |
 
-### 3.4. Modal Yêu cầu xóa tác phẩm (`#delReqModal`)
-
-| STT | Tên trường / Label gốc trên UI | Loại | Bắt buộc (Y/N/-) | Giá trị mặc định / Options | Quy tắc kiểm tra (Validation) & Hành vi |
+#### 4.1.4 Modal tạo nhóm `新しい関連イラストを追加する` *(đóng `×`/`閉じる`/nền mờ/`ESC`, mở lại xóa trắng)*
+| ID | Tên trên UI | Loại | Bắt buộc | Mặc định / Options | Quy tắc & Hành vi |
 |---|---|---|---|---|---|
-| 1 | **Tiêu đề modal** (`#delReqModal .modal-title`) | Heading | - | `イラスト削除申請` | Hiển thị cố định trên header modal. |
-| 2 | **Thông tin đối chiếu tác phẩm** | Readonly Display | - | Nạp động qua `GET /creator/theme_delrequest.php?no=<id>` | Hiển thị ảnh `#del-thumb_path`, tiêu đề `#del-title`, tên file `#del-filename` (`(<jpeg_name> / <eps_name>)`), `投稿日` (`#del-regist-date`, format `YYYY-MM-DD`), `更新日` (`#del-update-date`, format `YYYY-MM-DD`), `検索用ワード` (`#del-free-word`), `カテゴリー` (`#del-cate_ans`). Nếu API trả `error != false` thì hiện `alert(data.message)`. |
-| 3 | **Lý do xóa** (`textarea[name="reason"]`) | Textarea | **Y** | Trống. Không đặt `maxlength` hay `placeholder`.<br>Nhãn: `■イラストの削除理由をご入力ください。` kèm 3 dòng lưu ý `※...` | Validate bằng jQuery Validate: bỏ trống khi bấm `申請` báo lỗi inline `<small class="text-danger mt-1" for="reason">削除理由は必須です。</small>`. |
-| 4 | **申請** (`#delReqModal button.ac-btn-danger`) | Submit Button | - | Enabled | Hợp lệ sẽ tạm `disabled` nút và gửi `POST /creator/theme_delrequest.php` (`del-id`, `title`, `reason`). Thành công: ẩn `#content-del`, hiện `#notify-success` (`イラスト削除申請を受け付けました。`) và khóa click (`pointer-events: none`) nút `#del-id-<id>`. |
-| 5 | **Nút đóng `×`** (`#delReqModal #close`) | Close Button | - | Enabled | Đóng modal, không gửi request xóa. |
+| FLD-19 | `タイトル` *(Tiêu đề nhóm)* | Text Input | Y | Trống; bộ đếm `MSG-04` | `1–25` ký tự sau trim khi lưu (CJK = `1` ký tự); bộ đếm cập nhật khi nhả phím gõ tay (`25` ➔ `MSG-05`, `26` ➔ `MSG-06` chặn lưu); paste chuột / IME không cập nhật bộ đếm `[OBS-07]` |
+| FLD-20 | `イラストを検索する` + `検索` + Dropdown sắp xếp | Input + Btn + Select (6) | Y | Mặc định `登録の新しい順` (`登録の古い順`, `ダウンロードの多い順`/`少ない順`, `前日ダウンロードの多い順`/`少ない順`) | **Chỉ tìm trong tác phẩm trạng thái `公開`** (`BR-05`). Trống bấm `検索` viền đỏ; trống đổi sort bật `MSG-09`; trả `0` bài gây lỗi JS trắng kết quả `[OBS-03]`; trim chưa thử (`AS-04`) |
+| FLD-21 | Lưới chọn ảnh + `全選択`/`全解除` + `選択したイラストを一覧で見る` | Grid + Buttons | Y | `(0/50)` (`MSG-10`); chưa tìm hiện `MSG-12` | Chọn `1–50` bài (click ảnh để chọn/bỏ chọn); `0/50` viền đỏ khi lưu (`ST-05`); `[DOM-only]` `全選択`/`全解除`, `選択したイラストを一覧で見る` (`25`/trang, click ảnh gỡ ngay; bấm `検索` để quay lại lưới) & vượt `50` (`MSG-11`) (`AS-04`) |
+| FLD-22 | `関連イラストに設定する` *(Lưu nhóm)* | Submit Button | - | Enabled | Kiểm tra đồng loạt `タイトル` & lưới ảnh, chỉ tô viền đỏ vùng lỗi (không bật alert, `BR-04`); `[DOM-only]` hợp lệ gửi lưu ➔ `ST-08` (`AS-04`) |
 
-### 3.5. Thanh phân trang (Pagination)
+### 4.2 Dữ liệu hiển thị chỉ đọc
+| ID | Vùng hiển thị | Kiểu / Format | Sort | Ghi chú |
+|---|---|---|---|---|
+| FLD-23 | Metadata thẻ tác phẩm | 7 dòng: `投稿日` (`YYYY.MM.DD`), `素材 ID` (8 số), `タイトル`, `投稿データ` (4 badge chỉ đọc `JPEG`/`AI`/`EPS`/`PNG` đỏ/xám), `タグ`, `カテゴリー`, `コメント` | Y | Chỉ `投稿日` sort được (`登録日`). `投稿データ` chỉ đọc (không click tải). Nút `▲` ở `タグ`/`コメント` chỉ hiện khi nội dung vượt 1 dòng (`> 24px`), click để mở rộng/thu gọn |
+| FLD-24 | Thumbnail & 3 dòng thống kê cố định | Ảnh tĩnh; `英語版サイト前日ダウンロード` (`<N> DL`), `デザインAC前日ダウンロード` (`- DL` ➔ `<N> DL`), `NICE` (`<N> 回`) | N | Thumbnail không click được; 3 dòng nằm cố định cùng cột với 4 accordion `FLD-12` |
+| FLD-25 | Vùng đối chiếu modal xóa | 7 trường nạp động: Ảnh thu nhỏ, Tiêu đề, Tên file, `投稿日 :`, `更新日 :`, `検索用ワード :`, `カテゴリー :` | N | Hiện phía trên ô lý do xóa trong modal `イラスト削除申請` |
 
-| STT | Tên trường / Label gốc trên UI | Loại | Bắt buộc (Y/N/-) | Giá trị mặc định / Options | Quy tắc kiểm tra (Validation) & Hành vi |
+## 5. Quy tắc nghiệp vụ (Business Rules)
+| ID | Quy tắc | Ref |
+|---|---|---|
+| BR-01 | **Hành động & cảnh báo theo Trạng thái × Thời hạn:** Xem Decision Table bên dưới; ngưỡng ngày chính xác chưa xác nhận (`AS-03`, quan sát: `10` ngày trực tiếp, `≥ 19` ngày qua modal). | `FLD-08`, `FLD-09`, `FLD-10` |
+| BR-02 | **Bảo vệ xóa 2 bước & hậu gửi đơn:** Banner `ST-04` chỉ bật khi bấm `削除` từ danh sách (truy cập trực tiếp URL / ID sai không lỗi); xóa thật khi bấm `はい`. Gửi đơn modal khóa `削除` ngay & đổi thành `削除申請済` sau F5 (`AS-06`). | `FLD-09`, `FLD-15`, `FLD-18`, `ST-04`, `ST-06`, `ST-07` |
+| BR-03 | **Tải lại bất đối xứng của `並べ替え`:** Chọn radio `ページ順` reload ngay về trang 1; chọn `1ページあたり` hoặc `状態` chỉ áp dụng khi đóng panel hoặc click ngoài (cho phép kết hợp nhiều điều kiện cùng lúc). | `FLD-02`, `FLD-05`, `FLD-06`, `FLD-07` |
+| BR-04 | **Thứ tự kiểm tra & hiển thị lỗi 2 Modal:** Modal tạo nhóm kiểm tra **đồng loạt** `タイトル` + lưới ảnh và tô viền đỏ mọi vùng lỗi (không bật alert); Modal xóa kiểm tra ô lý do ở Client và hiện `MSG-13` dưới ô nhập. | `FLD-17`, `FLD-18`, `FLD-19`, `FLD-21`, `FLD-22`, `ST-05` |
+| BR-05 | **Phạm vi dữ liệu & quyền thao tác trên thẻ:** Modal tạo nhóm `関連イラスト` **chỉ tìm được bài trạng thái `公開`** (`AS-04`); toggle `ライセンス販売設定` thao tác được trên mọi trạng thái bài đã quan sát; ảnh đại diện Illustrator luôn chỉ chọn duy nhất `1` bài (`...使用中`). | `FLD-11`, `FLD-13`, `FLD-14`, `FLD-20`, `FLD-21` |
+
+**Decision Table — Hành động, Cảnh báo & Vòng đời tác phẩm (`BR-01`, `BR-02`):**
+| Trạng thái | Thời hạn | Cảnh báo | `編集` | `削除` | `非公開理由` | Sau thao tác xóa |
+|---|---|---|---|---|---|---|
+| `審査中` | Trong hạn *(≤10 ngày)* | `MSG-01` | Hiện | Xóa trực tiếp (`ST-04`) | Ẩn | Bấm `はい` ➔ Gỡ bài (`ST-06`) |
+| `審査中` | Quá hạn *(≥19 ngày)* | `MSG-01` | Hiện | Modal xóa | Ẩn | Gửi đơn ➔ `削除申請済` (`ST-07`) |
+| Bị từ chối | Quá hạn *(≥19 ngày)* | `MSG-02` *(+ `MSG-03`)* | Ẩn | Modal xóa | Hiện | Gửi đơn ➔ `削除申請済` (`ST-07`) |
+| `公開` `[DOM-only]` (`AS-02`) | Quá hạn | Ẩn | Ẩn | Modal xóa | Ẩn | Gửi đơn ➔ `削除申請済` (`ST-07`) |
+| `削除申請済` | Sau gửi đơn | Giữ theo trạng thái gốc | Giữ theo trạng thái gốc | Nhãn tĩnh `削除申請済` | Giữ theo trạng thái gốc | Admin duyệt ➔ Gỡ & email (`AS-06`) |
+
+*(Lưu ý: `公開ページ` và toggle `ライセンス販売設定` hiển thị & thao tác được ở tất cả các trạng thái đã quan sát.)*
+
+## 6. Danh mục thông báo (Message Catalog)
+| ID | Điều kiện hiển thị | Text nguyên văn | Loại (Nguồn) | Vị trí |
+|---|---|---|---|---|
+| MSG-01 | Tác phẩm đang chờ duyệt (`審査中`) | `現在、この作品は「審査中」ため、非公開となっております。` | Inline (Server) | Hộp đỏ cuối thẻ |
+| MSG-02 | Bài bị từ chối (`その他の理由` / `データに不備がある` / `わいせつ、暴力、その他公序良俗に反する内容を含んでいる`) | `現在、この作品は「<Lý do>」ため、非公開となっております。非公開理由 公開をご希望の場合は、新規ご投稿お願いします。` | Inline (Server) | Hộp đỏ cuối thẻ |
+| MSG-03 | Bài bị từ chối có ghi chú kiểm duyệt | `再審査に関するヒント：<Nội dung>` | Inline (Server) | Dưới `MSG-02` |
+| MSG-04 | `タイトル` (`FLD-19`) trống | `タイトルが未入力です。（最大25文字）` | Inline (Client) | Cạnh `タイトル` |
+| MSG-05 | `タイトル` có `1–25` ký tự | `ただいま<N>文字です。` | Inline (Client) | Cạnh `タイトル` |
+| MSG-06 | `タイトル` có `> 25` ký tự | `文字数が超過しています。(<N>文字)` | Inline (Client) | Cạnh `タイトル` |
+| MSG-07 | `[DOM-only]` `[OBS-02]` *(Kỳ vọng — hiện chưa bật)* Bấm `関連イラストに追加する` khi `0` nhóm | `新しい関連イラストを追加してください。` | Native (Client) | Alert (không bật do `OBS-02`) |
+| MSG-08 | `[DOM-only]` Gỡ nhóm `関連イラスト` (`AS-04`) | `削除してもよろしいでしょうか？` | Confirm (Client) | Confirm dialog |
+| MSG-09 | Đổi sort modal nhóm khi ô tìm rỗng | `キーワードの入力は必須です` | Toast (Client) | Popover cạnh ô tìm |
+| MSG-10 | Hướng dẫn số lượng chọn trong modal nhóm | `設定するイラストを1枚から50枚まで選択してください。 (<N>/50)` | Inline (Client) | Trên lưới ảnh |
+| MSG-11 | `[DOM-only]` Chọn vượt `50` bài (`AS-04`) | `これ以上選択できません。` | Inline (Client) | Hộp đỏ lưới ảnh |
+| MSG-12 | Vùng kết quả modal nhóm lúc chưa tìm | `イラスト検索でイラストが表示します。` | Inline (Server) | Vùng kết quả |
+| MSG-13 | Bấm `申請` khi lý do xóa trống/khoảng trắng | `削除理由は必須です。` | Inline (Client) | Dưới ô lý do |
+| MSG-14 | Gửi đơn xóa qua modal thành công | `イラスト削除申請を受け付けました。` | Success (Server) | Trong modal xóa |
+| MSG-15 | `[DOM-only]` `[OBS-04]` *(Kỳ vọng — hiện chưa bật)* Mở modal xóa ID không tồn tại | `登録に失敗しました。` | Native (Server) | Alert (không bật do `OBS-04`) |
+| MSG-16 | Bấm `削除` trực tiếp bài mới đăng | `画像No<id>を削除します。よろしいですか？` | Confirm (Server) | Banner đỏ đầu trang |
+| MSG-17 | Bấm `はい` hoàn tất xóa trực tiếp | `削除しました。` | Native (Server) | Alert sau redirect |
+
+## 7. Tiêu chí nghiệm thu (Acceptance Criteria)
+| ID | Kịch bản kiểm thử (`Given → When → Then`) | Loại | Priority | Ref |
+|---|---|---|---|---|
+| AC-01 | **Given** `Guest` ➔ **When** mở `/creator/upload_lst.php` ➔ **Then** chuyển về trang login Creator kèm `back_url` | Auth | High | `ST-01` |
+| AC-02 | **Given** `> 10` bài ➔ **When** xem trang 1, sang trang `2` rồi Back/Forward ➔ **Then** trang 1 hiện `10` bài mới nhất (`全<Total>件中1 - 10件`), trang 2 `?page=2`, Back/Forward khôi phục đúng | Happy Path | High | `ST-01`, `FLD-16`, `FLD-23` |
+| AC-03 | **Given** trang danh sách ➔ **When** tìm `素材 ID` tồn tại + F5, rồi tìm từ khóa không khớp / toàn khoảng trắng full-width ➔ **Then** tìm ID trả `1件` giữ sau F5; không khớp ra `0件` (`ST-03`) | Happy Path | High | `FLD-01`, `ST-01`, `ST-03` |
+| AC-04 | **Given** trang danh sách ➔ **When** mở `並べ替え` chọn `ダウンロード数`, rồi bấm `降順▼` ➔ **Then** chọn `ダウンロード数` reload ngay về trang 1; bấm `降順▼` đổi sang `昇順▲` và cập nhật đúng `sort`/`order` | Happy Path | High | `FLD-02`, `FLD-03`, `FLD-05`, `BR-03` |
+| AC-05 | **Given** bài đã nộp `JPEG` ➔ **When** mở 4 accordion & bấm tải `JPEG` ➔ **Then** mở/đóng độc lập, hiện đúng bảng số liệu/tooltip, tải `<id>.jpg` thành công, nhãn xám không click được | Happy Path | High | `FLD-12`, `FLD-24` |
+| AC-06 | **Given** trang danh sách ➔ **When** hover `?` và toggle `ライセンス販売設定` (`販売する` ⇄ `販売しない`) + F5 ➔ **Then** popover hiện `3,300円（税込）`, `2,000円分` & link điều khoản; trạng thái toggle giữ nguyên sau F5 | Happy Path | High | `FLD-13`, `BR-05` |
+| AC-07 | **Given** bài mới đăng trong hạn ➔ **When** bấm `削除` ➔ `いいえ`, rồi `削除` ➔ `はい` ➔ **Then** hiện `MSG-16`; `いいえ` hủy giữ nguyên; `はい` xóa vĩnh viễn, bật `MSG-17` & giảm `<N>件` đi `1` | Happy Path | High | `FLD-09`, `FLD-15`, `ST-04`, `ST-06`, `BR-02`, `MSG-16`, `MSG-17` |
+| AC-08 | **Given** bài quá hạn ➔ **When** mở modal `イラスト削除申請`, đối chiếu 7 trường thông tin tác phẩm, gửi lý do hợp lệ rồi F5 ➔ **Then** hiện `MSG-14`, khóa `削除` & đổi thành `削除申請済` sau F5 | Happy Path | High | `FLD-09`, `FLD-17`, `FLD-18`, `FLD-25`, `ST-07`, `BR-02`, `MSG-14` |
+| AC-09 | **Given** modal `イラスト削除申請` đang mở ➔ **When** bấm `申請` khi lý do trống hoặc toàn khoảng trắng (half/full-width), rồi gõ lý do hợp lệ ➔ **Then** chặn gửi, hiện `MSG-13` dưới ô nhập và tự tắt lỗi khi gõ lại | Edge | Medium | `FLD-17`, `FLD-18`, `ST-05`, `BR-04`, `MSG-13` |
+| AC-10 | **Given** 2 modal đang mở ➔ **When** đóng qua `×`, `閉じる`, nền mờ, `ESC` và mở lại modal `新しい関連イラストを追加する` ➔ **Then** cả 2 đóng đúng; modal tạo nhóm xóa trắng dữ liệu cũ khi mở lại | State | Medium | `FLD-04`, `FLD-18`, `FLD-19` |
+| AC-11 | **Given** Creator đã login ➔ **When** mở URL với `page=0`/`9999`, `limit=abc`, `sort=invalid`, `narrow=invalid` ➔ **Then** không lỗi; `page=0` về trang 1, `9999` danh sách trống giữ `<N>件`, param rác fallback mặc định (`[OBS-08]`) | Resilience | Medium | `FLD-05`, `FLD-06`, `FLD-07`, `FLD-16`, `ST-01` |
+| AC-12 | **Given** trang danh sách ➔ **When** mở `並べ替え`, chọn `50` ở `1ページあたり` và `非公開のみ` ở `状態` rồi click ngoài panel ➔ **Then** không reload sớm khi đang chọn; sau click ngoài reload áp dụng đồng thời cả `limit=50` và `narrow=-disp_reviewed` | Happy Path | High | `FLD-02`, `FLD-06`, `FLD-07`, `BR-03` |
+| AC-13 | **Given** trang danh sách có bài chưa là ảnh đại diện ➔ **When** bấm `イラストレーター一覧ページに使用` trên bài mới ➔ **Then** reload URL gốc, bài vừa chọn đổi sang nhãn tĩnh đỏ `...使用中` và bài cũ quay về link `...に使用` | Happy Path | Medium | `FLD-11`, `BR-05` |
+| AC-14 | **Given** modal `新しい関連イラストを追加する` ➔ **When** nhập tiêu đề `0`/`25`/`26` ký tự, bấm `検索`/đổi sort khi ô tìm trống, và bấm `関連イラストに設定する` khi tiêu đề sai & `0/50` ảnh ➔ **Then** bộ đếm hiện đúng `MSG-04`/`05`/`06`, tìm trống viền đỏ, đổi sort bật `MSG-09`, bấm lưu tô đỏ đồng loạt cả 2 vùng | Edge | Medium | `FLD-19`, `FLD-20`, `FLD-21`, `FLD-22`, `ST-05`, `BR-04`, `MSG-04`, `MSG-05`, `MSG-06`, `MSG-09`, `MSG-10`, `MSG-12` |
+| AC-15 | **Given** danh sách có bài `審査中` và bài bị từ chối ➔ **When** quan sát thẻ tác phẩm ➔ **Then** bài `審査中` hiện `MSG-01` + `編集`; bài bị từ chối hiện `MSG-02` (+ `MSG-03` nếu có) + `非公開理由` và ẩn `編集` | State | High | `FLD-08`, `FLD-09`, `FLD-10`, `FLD-23`, `BR-01`, `MSG-01`, `MSG-02`, `MSG-03` |
+| AC-16 | **Given** trang danh sách ➔ **When** bấm `編集`, `公開ページ`, `非公開理由`, `関連イラストとは` và link điều khoản trong popover `?` ➔ **Then** `編集` mở cùng tab sang màn sửa; các link còn lại mở đúng trang đích ở tab mới | Cross-Screen | Low | `FLD-04`, `FLD-08`, `FLD-10`, `FLD-13` |
+
+## 8. Bug nghi ngờ & Điểm cần xác nhận (Open Issues)
+*(Chi tiết kỹ thuật cho Dev & DOM Hygiene `TECH-01`/`TECH-02` — tách từ mã cũ `OBS-06` khi chuyển sang v2.4 — xem tại [DOM Companion](./_dom/illust-ac-creator-upload-list-dom.md).)*
+
+| ID | Loại | Nội dung (Thực tế vs Kỳ vọng / Giả định) | Ảnh hưởng tới | Mức độ / Ticket | Trạng thái |
 |---|---|---|---|---|---|
-| 1 | **Danh sách trang** (`ul.ac-pagination`) | Pagination Bar | - | Chỉ hiển thị khi `tổng số > limit` (ẩn khi `0件` hoặc toàn bộ nằm gọn trong 1 trang) | Gồm: nút trang trước (`li.copy.previous`, mang class `.disabled` và `href="#"` ở trang 1), các nút số trang (`li.number a[data-pagenumber="<p>"]`, trang hiện tại mang class `.active`), nút trang sau (`li.copy.next`, mang class `.disabled` ở trang cuối). Click chuyển sang `?page=<p>` (kèm các query params đang áp dụng nếu có). |
-| 2 | **Tóm tắt phạm vi hiển thị** (`div.text-center`) | Readonly Text | - | `全<Total>件中<Start> - <End>件` | Ví dụ trang 1: `全12件中1 - 10件`; trang 2: `全12件中11 - 12件`. Ẩn khi `tổng số <= limit` hoặc `0件`. |
-
----
-
-## 4. Quy tắc nghiệp vụ (Business Rules)
-- **Phân quyền hành động `編集` và `削除` trên từng tác phẩm:**
-  - Link `編集` (`./upload.php?mode=read&no=<id>`) **chỉ** hiển thị khi tác phẩm đang ở trạng thái `審査中`; ẩn hoàn toàn ở tác phẩm bị từ chối và tác phẩm đã công khai.
-  - Hành vi của link `削除` (xóa trực tiếp `?mode=del&no=<id>` hay mở modal yêu cầu xóa `#delReqModal`) được quyết định bởi **khoảng thời gian đã trôi qua sau khi đăng** (phù hợp với thông báo trong `#delReqModal`: `一定期間経過後は削除理由の確認を行なっております`):
-    - Tác phẩm mới đăng gần đây (thực tế khảo sát: ID `28091362`, đăng `2026.12.04` — cách 5 ngày, đang `審査中`) có link xóa trực tiếp `?mode=del&no=28091362`.
-    - Các tác phẩm đã qua thời hạn (thực tế khảo sát: từ `2026.11.25` trở về trước — cách ≥ 14 ngày, bao gồm cả tác phẩm đang `審査中` như ID `28023862` đăng `2026.11.03` và các tác phẩm bị từ chối) đều bắt buộc gửi yêu cầu xóa kèm lý do qua `#delReqModal`.
-    - `[Assumption / Cần xác nhận với PO/Dev: Ngưỡng số ngày chính xác chuyển từ xóa trực tiếp sang yêu cầu xóa qua #delReqModal (VD: 7 ngày hay 14 ngày) và hành vi phía server khi truy cập ?mode=del&no=<id> (xóa ngay hay có trang xác nhận server-side).]`
-- **Quy tắc tải lại trang bất đối xứng trong bộ lọc `並べ替え`:**
-  - Chọn radio **`ページ順` (`name_sort`)** kích hoạt `updateRecords()` và **tải lại trang ngay lập tức** (không cần đóng panel), đồng thời reset về trang 1.
-  - Chọn radio **`1ページあたり` (`limit`)** hoặc **`状態` (`narrow`)** **chưa tải lại ngay**, cho phép chọn kết hợp nhiều tiêu chí; chỉ gọi `updateRecords()` khi người dùng đóng panel `#jq-search-setting-area` hoặc click ra ngoài.
-  - Hai tham số `ntagsec` và `tags50over` không xuất hiện trên UI của tài khoản khảo sát nhưng vẫn được hàm `updateRecords()` đọc có điều kiện và truyền giá trị rỗng (`ntagsec=&tags50over=`) trên URL. `[Assumption / Cần xác nhận với PO/Dev: Checkbox #ntagsec / #tags50over chỉ hiển thị có điều kiện khi Creator có tác phẩm thiếu tag hoặc >50 tag cũ, hay đã loại bỏ khỏi UI.]`
-- **Quy tắc chiều sắp xếp (`sort` & `order`):**
-  - Với `releasedate`: `desc` ➔ `sort=-releasedate`; `asc` ➔ `sort=releasedate`.
-  - Với các tiêu chí lượt tải (`dlrank`, `ystdlrank`, `globaldlrank`, `ystglobaldlrank`, `designdlrank`, `ystdesigndlrank`): `desc` ➔ `sort=<name>`; `asc` ➔ `sort=-<name>`.
-  - Với `exlrank` (`ライセンス販売の多い順`): luôn đặt `order=desc` và `sort=exlrank`.
-- **Quy tắc bộ lọc `状態` (`narrow`):**
-  - `非公開のみ` (`-disp_reviewed`) chỉ trả về các tác phẩm đã có kết quả không duyệt (`10件`), không bao gồm tác phẩm `審査中` lần đầu.
-  - `再審査中のみ` (`-disp_reviewing`) chỉ lọc tác phẩm ở trạng thái tái thẩm định (trả về `0件` dù đang có 2 bài `審査中` lần đầu).
-- **Quy tắc `関連イラスト`:**
-  - Mỗi nhóm `関連イラスト` có tiêu đề 1–25 ký tự và chứa từ 1 đến 50 tác phẩm.
-  - Mỗi tác phẩm gắn tối đa 5 nhóm `関連イラスト`; nếu một nhóm đã đủ 50 tác phẩm sẽ tự động bị loại khỏi danh sách dropdown chọn thêm.
-- **Quy tắc điều hướng tab mới (`target="_blank"`):**
-  - Các link mở tab mới: `公開ページ`, `関連イラストとは`, `非公開理由`, và link `商品化ライセンス利用規約` trong popover.
-  - Các link điều hướng cùng tab: `編集`, `イラストレーター一覧ページに使用`, phân trang (`?page=`), và tải file gốc trong `この素材をダウンロード`.
-
----
-
-## 5. Ghi nhận kỹ thuật (Technical & Network Notes)
-- **Endpoint chính phục vụ màn hình:**
-  - `GET /creator/upload_lst.php?limit=...&keywords=...&sort=...&narrow=...&ntagsec=...&tags50over=...&order=...&page=...` — Tải, tìm kiếm, lọc, sắp xếp và phân trang danh sách tác phẩm.
-  - `POST /main/ajax/design_downloads.php` (`200 OK`) — Tải bất đồng bộ lượt tải ngày hôm trước trên DesignAC (`デザインAC前日ダウンロード`).
-  - `POST /creator/ajax/set_sell_ex.php` (`200 OK`) — Cập nhật trạng thái bán bản quyền thương mại (`mode=settingexflg`, `data_id`, `sell_exl_flg=0|1`).
-  - `GET /creator/theme_delrequest.php?no=<id>` (`200 OK`) — Nạp thông tin chi tiết tác phẩm cho modal `#delReqModal`.
-  - `POST /creator/theme_delrequest.php` — Gửi yêu cầu xóa tác phẩm (`del-id`, `title`, `reason`).
-  - `GET /creator/ajax/upload_lst_json.php?keywords=<kw>&sort=<sort>` (`200 OK`) — Tìm kiếm tác phẩm trong modal `#formCreateThemeModal`.
-  - `POST /creator/theme.php?mode=save` — Lưu nhóm `関連イラスト` từ `#formCreateThemeModal`.
-  - `POST /creator/theme.php?mode=settheme` / `POST /creator/theme.php?mode=deltheme` — Gắn/gỡ `関連イラスト` trên từng tác phẩm.
-- **Console / Network & Lỗi nghiệp vụ phát hiện thực tế trên Staging:**
-  - **Lỗi JS #1 (Chức năng tìm kiếm trong `#formCreateThemeModal`):** Khi gọi `GET /creator/ajax/upload_lst_json.php?keywords=テスト&sort=` trả về 0 tác phẩm (tài khoản chưa có tác phẩm công khai), hàm `setPaginate()` trong `/creator/md_theme/theme_form.js?v=20240627` dòng 399 ném lỗi `Uncaught TypeError: Cannot read properties of undefined (reading 'length')` và vùng `.illust-items-body-list` hiển thị trống không có thông báo `0件` hay hướng dẫn.
-  - **Lỗi UI/JS #2 (Dropdown `関連イラストに追加する` khi chưa có theme nào):** Script trang đăng ký sự kiện trên selector `.manage-theme-container .btn.dropdown-toggle` để hiển thị `alert("新しい関連イラストを追加してください。")` khi danh sách theme rỗng; tuy nhiên thẻ HTML thực tế dùng class `.ac-btn.dropdown-toggle` (không có class `.btn`), dẫn đến khi click chỉ mở một menu dropdown trắng trống rỗng thay vì hiện cảnh báo.
-  - *(Bỏ qua lỗi bên thứ ba không thuộc nghiệp vụ màn hình: `karte.io` 503, `clarity.ms` 400 và `test.freebie-ac.jp/api/pinnedpost.php` CORS.)*
-- **Lưu ý tương tác DOM đặc biệt:**
-  - Các checkbox/radio dùng Bootstrap `custom-control`: phần tử `<label id="ex-status-<id>">` che lên `<input id="ex-setting-<id>">`, trong khi ở panel `#jq-search-setting-area` một số `<input class="custom-control-input">` lại nhận sự kiện trỏ trực tiếp trước `<label>`.
-  - `#jq-search-setting-area` có thêm lớp `pointer-events: none` lên các thẻ `<a>` bên ngoài trong lúc panel đang mở (nếu mở qua `.jq-search-setting-btn`), và `e.stopPropagation()` bên trong panel để tránh đóng nhầm khi chọn radio.
-
----
-
-## 6. Tiêu chí nghiệm thu (Acceptance Criteria)
-- **AC-01 (Phân quyền truy cập URL `/creator/upload_lst.php`):**
-  - **Given:** Người dùng chưa đăng nhập (`Guest`).
-  - **When:** Truy cập trực tiếp URL `/creator/upload_lst.php`.
-  - **Then:** Chuyển hướng về `/creator/?back_url=%2Fcreator%2Fupload_lst.php` (`イラストAC　イラストレーター　ログイン`).
-
-- **AC-02 (Hiển thị danh sách mặc định, bộ đếm & phân trang):**
-  - **Given:** Creator đã đăng nhập và có 12 tác phẩm đã đăng.
-  - **When:** Truy cập `/creator/upload_lst.php`.
-  - **Then:** Hiển thị heading `投稿イラスト一覧`, bộ đếm `12件`, 3 dòng lưu ý `※...`, 10 tác phẩm đầu tiên, phân trang `1` (active) / `2` với nút `previous` bị `disabled`, và dòng `全12件中1 - 10件`; khi bấm sang trang `2`, URL cập nhật `?page=2`, hiển thị 2 tác phẩm còn lại (`全12件中11 - 12件`) và nút `next` bị `disabled`.
-
-- **AC-03 (Tìm kiếm theo ID/Từ khóa & Empty State):**
-  - **Given:** Creator đang ở `/creator/upload_lst.php`.
-  - **When:** Nhập ID tồn tại (`28091362`) vào `#keywords` và nhấn `Enter`; sau đó nhập từ khóa không tồn tại (`zzzz_no_match_99999`) và bấm nút tìm kiếm.
-  - **Then:** Với `28091362`, URL cập nhật `keywords=28091362`, hiển thị `1件` đúng tác phẩm tương ứng; với `zzzz_no_match_99999`, hiển thị `0件`, giữ nguyên từ khóa trong `#keywords`, không có item nào và ẩn phân trang.
-
-- **AC-04 (Sắp xếp, Đảo chiều & Lọc trong `並べ替え`):**
-  - **Given:** Creator đang ở `/creator/upload_lst.php`.
-  - **When:** Mở `並べ替え` rồi chọn `ダウンロード数`; tiếp theo bấm `降順▼`; sau đó chọn `ライセンス販売の多い順`; cuối cùng mở `並べ替え`, chọn `limit=50` và `非公開のみ` rồi click ra ngoài.
-  - **Then:**
-    - Chọn `ダウンロード数` tải lại ngay với `sort=dlrank&order=desc`.
-    - Bấm `降順▼` đổi nút sang `昇順▲` và tải lại với `sort=-dlrank&order=asc`.
-    - Chọn `ライセンス販売の多い順` tự ép về `sort=exlrank&order=desc`.
-    - Chọn `limit=50` và `非公開のみ` chưa reload ngay, chỉ reload khi click ra ngoài với `limit=50&narrow=-disp_reviewed`, hiển thị `10件` và ẩn thanh phân trang vì toàn bộ kết quả nằm trong 1 trang.
-
-- **AC-05 (Phân hóa nút hành động `編集` / `削除` & Accordion tải file):**
-  - **Given:** Creator có cả tác phẩm `審査中` mới đăng, tác phẩm `審査中` đã quá thời hạn, và tác phẩm bị từ chối.
-  - **When:** Quan sát danh sách và mở accordion `この素材をダウンロード ▼`.
-  - **Then:**
-    - `編集` chỉ hiển thị ở các tác phẩm `審査中`; tác phẩm bị từ chối hiển thị lý do, link `非公開理由` (`target="_blank"`) và dòng `再審査に関するヒント：` (nếu có).
-    - `削除` là link trực tiếp `?mode=del&no=<id>` với tác phẩm mới đăng và mở `#delReqModal` với các tác phẩm đã quá thời hạn.
-    - Mở `この素材をダウンロード ▼` hiển thị badge đỏ có link tải cho định dạng đã nộp (VD `JPEG`) và badge xám không thể click cho định dạng chưa nộp (`AI`, `EPS`, `PNG`).
-
-- **AC-06 (Bật/tắt bán bản quyền thương mại `ライセンス販売設定` & Popover hướng dẫn):**
-  - **Given:** Creator đang xem một tác phẩm có `ライセンス販売設定` đang ở trạng thái `販売する`.
-  - **When:** Hover biểu tượng `?`; sau đó click `#ex-status-<id>` để tắt rồi click lại để bật, và tải lại trang.
-  - **Then:** Hover `?` hiển thị popover giải thích giá `3,300円（税込）` và link điều khoản; khi tắt, nhãn đổi thành `販売しない` và gọi `POST /creator/ajax/set_sell_ex.php` (`200 OK`); khi bật lại, nhãn đổi về `販売する` và trạng thái được giữ nguyên sau khi tải lại trang.
-
-- **AC-07 (Validation & Gửi yêu cầu xóa tại `#delReqModal`):**
-  - **Given:** Creator bấm `削除` (`#del-id-<id>`) trên một tác phẩm đã quá thời hạn để mở `#delReqModal`.
-  - **When:** Chờ nạp thông tin tác phẩm, để trống `textarea[name="reason"]` và bấm `申請`; sau đó nhập lý do hợp lệ và bấm `申請` (hoặc bấm `×` để hủy).
-  - **Then:** Modal nạp đúng thông tin từ `GET /creator/theme_delrequest.php?no=<id>`; bấm `申請` khi rỗng hiển thị lỗi inline `削除理由は必須です。` và không gửi `POST`; khi có lý do hợp lệ gửi `POST /creator/theme_delrequest.php`, hiển thị `イラスト削除申請を受け付けました。` và khóa tương tác nút `削除` của tác phẩm đó; bấm `×` đóng modal an toàn.
-
-- **AC-08 (Validation tại Modal `#formCreateThemeModal`):**
-  - **Given:** Creator bấm `新しい関連イラストを追加する` để mở `#formCreateThemeModal`.
-  - **When:** Bấm `関連イラストに設定する` khi chưa nhập tiêu đề và chưa chọn tác phẩm; nhập tiêu đề 26 ký tự vào `#ttl`; đổi dropdown sắp xếp khi ô tìm kiếm rỗng.
-  - **Then:** Bấm submit rỗng làm nổi bật lỗi (`.error`) ở cả vùng tiêu đề và vùng chọn tác phẩm (`0/50`); nhập 26 ký tự khiến `#caution1` hiển thị `文字数が超過しています。(26文字)`; đổi sắp xếp khi từ khóa rỗng hiện popover `キーワードの入力は必須です`.
+| OBS-01 | OBS-Anomaly | **Thực tế:** Tìm từ khóa có `&`/`#` bị cắt cụt và `#` mất bộ lọc sau nó — **Kỳ vọng:** Giữ đủ từ khóa & bộ lọc. | `FLD-01 (nhánh ký tự &/#)` | Medium | Open |
+| OBS-02 | OBS-Anomaly | **Thực tế:** `0` nhóm bấm `関連イラストに追加する` mở menu trắng — **Kỳ vọng:** Bật `MSG-07`, không mở menu rỗng. | `FLD-14`, `MSG-07` | Medium | Open |
+| OBS-03 | OBS-Anomaly | **Thực tế:** Tìm modal nhóm ra `0` bài lỗi JS trắng kết quả — **Kỳ vọng:** Không lỗi JS, hiện trạng thái không có kết quả. | `FLD-20 (nhánh trả 0 bài)` | Medium | Open |
+| OBS-04 | OBS-Anomaly | **Thực tế:** Mở modal xóa ID không tồn tại không bật `MSG-15` — **Kỳ vọng:** Báo lỗi `MSG-15`. | `FLD-09 (nhánh ID không tồn tại)`, `MSG-15` | Medium | Open |
+| OBS-05 | OBS-Anomaly | **Thực tế:** Chọn `ライセンス販売の多い順` bấm `降順▼` đổi nhãn `昇順▲` nhưng dữ liệu không đổi — **Kỳ vọng:** Khóa nút hoặc đảo chiều đồng bộ. | `FLD-03 (chỉ khi chọn ライセンス販売の多い順)` | Medium | Open |
+| OBS-07 | OBS-Anomaly | **Thực tế:** Paste chuột / IME vào `タイトル` modal nhóm không cập nhật bộ đếm — **Kỳ vọng:** Bộ đếm cập nhật ngay. | `FLD-19 (paste/IME)` | Low | Open |
+| OBS-08 | OBS-Legacy | URL chứa `limit`/`sort`/`narrow` rác làm bỏ chọn radio; `order` rác đổi nhãn `昇順▲`. | `FLD-03`, `FLD-05`, `FLD-06`, `FLD-07`, `AC-11` | - | Open |
+| OBS-09 | OBS-Anomaly | **Thực tế:** Đóng modal xóa rồi mở cho bài khác vẫn giữ lý do cũ — **Kỳ vọng:** Xóa trắng ô nhập khi đóng/mở lại. | `FLD-17 (giữ giá trị cũ)` | Low | Open |
+| AS-01 | AS | Chưa kiểm chứng quyền truy cập của `Free` / `Premium User` (chưa có account Downloader đăng nhập được trên Staging `test-toan`). | `§1.1` | - | Open |
+| AS-02 | AS | Chưa quan sát runtime thẻ bài `公開` (tài khoản khảo sát có `0` bài `公開`). | `FLD-08 (trạng thái 公開)`, `BR-01 (nhánh 公開)` | - | Open |
+| AS-03 | AS | Chưa rõ hằng số ngày chuyển xóa trực tiếp ➔ modal (`10` ngày trực tiếp, `≥ 19` ngày modal) & bài bị từ chối trong hạn. | `FLD-09 (ngưỡng ngày)`, `BR-01 (ngưỡng ngày)` | - | Open |
+| AS-04 | AS | Chưa verify runtime chọn `1–50` bài, `全選択`/`全解除`, vượt `50` (`MSG-11`), lưu nhóm (`ST-08`), trim ô tìm modal & gán/gỡ nhóm (`MSG-08`). | `ST-08`, `FLD-14 (khi có nhóm)`, `FLD-20 (trim)`, `FLD-21 (nhánh chọn 1–50 / 全選択 / vượt 50)`, `FLD-22 (nhánh gửi lưu)`, `BR-05 (nhánh 関連イラスト)`, `MSG-08`, `MSG-11` | - | Open |
+| AS-05 | AS | Chưa verify runtime tải `AI`/`EPS`/`PNG`, alert lỗi API `ライセンス販売設定` và giới hạn độ dài server của `FLD-17`. | `FLD-12 (nhánh AI/EPS/PNG)`, `FLD-13 (nhánh lỗi API)`, `FLD-17 (giới hạn server)` | - | Open |
+| AS-06 | AS | Chưa kiểm chứng cron nửa đêm `JST`, admin duyệt `削除申請済` & email, session timeout và double-submit server. | `§1`, `§3`, `BR-02 (admin duyệt & email)` | - | Open |

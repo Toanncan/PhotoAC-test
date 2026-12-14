@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Spec v2.1 / v2.2 Linter & INDEX.md Generator
+ * Spec v2.1 / v2.2 / v2.3 / v2.4 Linter & INDEX.md Generator
  *
  * Usage:
  *   node scripts/lint-specs.mjs [file-or-dir ...] [--with-tc] [--strict] [--allow-legacy]
@@ -30,8 +30,16 @@ const IGNORE_ROOT_DIRS = new Set([
 const VALID_SPEC_TYPES = new Set([
   'As-Is (URL Survey)',
   'To-Be (Requirement)',
+  'Feature Slice (Sub-Screen)',
   'Flow (E2E)',
 ]);
+
+const VALID_SCREEN_TIERS = new Set([
+  'Tier 1 (Core)',
+  'Tier 2 (Phụ trợ)',
+]);
+
+const VALID_ANOMALY_SEVERITY_REGEX = /^(High|Medium|Low)(?:\s*\([^)]+\))?$/i;
 
 const VALID_SPEC_STATUSES = new Set([
   'Draft',
@@ -84,6 +92,25 @@ const REQUIRED_DOC_CONTROL_KEYS = [
   'Tham chiếu requirement',
 ];
 
+const REQUIRED_DOC_CONTROL_KEYS_V23 = [
+  'Mã tài liệu',
+  'Template version',
+  'Spec version',
+  'Loại Spec',
+  'Screen Tier',
+  'Trạng thái',
+  'Site / Môi trường / Viewport',
+  'Khảo sát / Tham chiếu',
+  'DOM Companion',
+];
+
+const V23_SIZE_BUDGET_LINES = 350;
+const V23_SIZE_BUDGET_FLDS = 35;
+// Adjusted for bilingual Vietnamese + Japanese UTF-8 (~1.28 bytes/char) so standard Tier 1 screens stay 1 Spec + 1 DOM without over-compression
+const V24_SIZE_BUDGET_LINES = 280;
+const V24_SIZE_BUDGET_BYTES = 38 * 1024;
+const V24_SIZE_BUDGET_FLDS = 28;
+
 const SCREEN_CORE_SECTIONS = ['0', '1', '2', '3', '4', '5', '6', '7', '8'];
 const FLOW_CORE_SECTIONS = ['0', '1', '2', '3', '4', '5'];
 
@@ -107,9 +134,27 @@ const ALLOWED_PUBLIC_PHONE_DIGITS = new Set([
   ...(process.env.PUBLIC_SPEC_PHONES || '').split(',').map((s) => s.replace(/\D/g, '')).filter(Boolean),
 ]);
 
-const BARE_PRODUCTION_HOST_REGEX = /https?:\/\/(?:www\.)?(?:photo-ac\.com|ac-illust\.com|silhouette-ac\.com|video-ac\.com|design-ac\.net)(?:[/?#]|$)/i;
+const DEFAULT_PRODUCTION_HOSTS = [
+  'photo-ac.com',
+  'ac-illust.com',
+  'silhouette-ac.com',
+  'video-ac.com',
+  'design-ac.net',
+];
 
-const ID_TOKEN_REGEX = /\b(E2E-AC-\d+|ST-\d+|FLD-\d+|BR-\d+|MSG-\d+|ERR-\d+|AC-\d+|AS-\d+|OBS-\d+|DL-\d+|OP-\d+|OUT-\d+|CALC-\d+)\b/g;
+function buildProductionHostRegex() {
+  const extraHosts = (process.env.PROD_HOSTS || '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''))
+    .filter(Boolean);
+  const allHosts = [...new Set([...DEFAULT_PRODUCTION_HOSTS, ...extraHosts])];
+  const escaped = allHosts.map((h) => h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(`https?:\\/\\/(?:www\\.)?(?:${escaped.join('|')})(?:[/?#]|$)`, 'i');
+}
+
+const BARE_PRODUCTION_HOST_REGEX = buildProductionHostRegex();
+
+const ID_TOKEN_REGEX = /\b(E2E-AC-\d+|SCOPE-\d+|ST-\d+|FLD-\d+|BR-\d+|MSG-\d+|ERR-\d+|AC-\d+|AS-\d+|OBS-\d+|DL-\d+|OP-\d+|OUT-\d+|CALC-\d+)\b/g;
 const DOC_ID_REF_REGEX = /\b((?:SPEC|FLOW)-[A-Z0-9]+-[A-Z0-9-]+)\b/g;
 
 function isModernSpecVersion(templateVersion) {
@@ -118,6 +163,14 @@ function isModernSpecVersion(templateVersion) {
 
 function isV22Plus(templateVersion) {
   return Boolean(templateVersion && /^v2\.[2-9]\d*(?:\.\d+)?$/i.test(templateVersion));
+}
+
+function isV23Plus(templateVersion) {
+  return Boolean(templateVersion && /^v2\.[3-9]\d*(?:\.\d+)?$/i.test(templateVersion));
+}
+
+function isV24Plus(templateVersion) {
+  return Boolean(templateVersion && /^v2\.[4-9]\d*(?:\.\d+)?$/i.test(templateVersion));
 }
 
 function stripInlineCode(text) {
@@ -159,6 +212,7 @@ function walkMarkdownSpecs(targetPath) {
   for (const entry of fs.readdirSync(targetPath, { withFileTypes: true })) {
     const full = path.join(targetPath, entry.name);
     if (entry.isDirectory()) {
+      if (entry.name === '_dom') continue;
       results.push(...walkMarkdownSpecs(full));
     } else if (
       entry.isFile() &&
@@ -285,7 +339,7 @@ function getSectionKey(title) {
 }
 
 function isOpenIssuesSection(sec) {
-  return sec.level === 2 && /^(?:5|8)\.\s*Điểm cần xác nhận/i.test(sec.title);
+  return sec.level === 2 && /^(?:5|8)\.\s*(?:(?:Bug nghi ngờ\s*&\s*)?Điểm cần xác nhận|Open Issues)/i.test(sec.title);
 }
 
 function detectTemplateVersion(sections) {
@@ -475,6 +529,121 @@ function checkHedgingAndVagueClaims(sections, isFlowSpec, report) {
   }
 }
 
+const COMMON_FILE_EXTENSIONS = new Set([
+  '.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp', '.bmp', '.ico',
+  '.ai', '.eps', '.psd', '.pdf', '.csv', '.tsv', '.xls', '.xlsx',
+  '.doc', '.docx', '.txt', '.zip', '.tar', '.gz', '.mp4', '.mov',
+  '.php', '.html', '.htm', '.css', '.js', '.mjs', '.cjs', '.ts',
+  '.json', '.xml', '.yml', '.yaml', '.md', '.env', '.com', '.net', '.org', '.jp',
+]);
+
+function checkBusinessLayerCleanliness(sections, isFlowSpec, report, isV24 = false) {
+  if (isFlowSpec) return;
+  const businessKeys = new Set(['3', '3.1', '4', '4.1', '4.2', '5', '6', '7', 'C', 'D', 'E', 'F', 'F.1', 'F.2']);
+
+  for (const sec of sections) {
+    const key = getSectionKey(sec.title);
+    if (!key) continue;
+    const isBusinessSec = businessKeys.has(key) || key.startsWith('4.1');
+    if (isV24 && isOpenIssuesSection(sec)) {
+      for (const item of sec.lines) {
+        if (item.inCodeBlock) continue;
+        if (/Kỹ thuật cho Dev\s*:/i.test(item.text)) {
+          report.warn(
+            item.lineNo,
+            'TECH_LEAK',
+            '§8 (v2.4): Chuyển phần "Kỹ thuật cho Dev" (tên hàm JS, dòng lỗi, HTTP payload) sang Mục 4 của DOM Companion để giữ Spec nghiệp vụ gọn cho Manual Tester.',
+          );
+        }
+      }
+      continue;
+    }
+    if (!isBusinessSec) continue;
+
+    for (const item of sec.lines) {
+      if (item.inCodeBlock) continue;
+      let textToCheck = item.text;
+
+      // In §6 Message Catalog, skip verbatim message text column so exact UI strings are never flagged
+      if (key === '6') {
+        const cells = splitTableRow(item.text);
+        if (cells && !isSeparatorRow(cells) && cells.length >= 5 && cells[0] !== 'ID') {
+          const verbatimColIdx = cells.length === 5 ? 2 : 3;
+          textToCheck = cells.filter((_, idx) => idx !== verbatimColIdx).join(' | ');
+        }
+      }
+
+      const cleanedCross = stripCrossDocRefs(textToCheck);
+      const hits = [];
+
+      // 1. Raw HTTP calls (GET /..., POST /...)
+      const httpMatch = cleanedCross.match(/\b(?:GET|POST|PUT|PATCH|DELETE)\s+(?:\.\.\/|\/|\?)[a-z0-9_./?&=-]+/i);
+      if (httpMatch) {
+        hits.push(`HTTP endpoint "${httpMatch[0]}"`);
+      }
+
+      // 2. Technical CSS properties
+      const cssPropMatch = cleanedCross.match(/\b(?:pointer-events\s*:\s*none|display\s*:\s*none|z-index\s*:\s*\d+)\b/i);
+      if (cssPropMatch) {
+        hits.push(`CSS "${cssPropMatch[0]}"`);
+      }
+
+      // 3. Raw HTML tags with class/id/name/data-* attributes
+      const htmlTagMatch = cleanedCross.match(/<(?:div|span|ul|ol|li|small|i|a|button|input|textarea|select|form)\s+(?:class|id|name|data-[a-z-]+)=[^>]*>/i);
+      if (htmlTagMatch) {
+        hits.push(`HTML "${htmlTagMatch[0].slice(0, 40)}"`);
+      }
+
+      // 4. CSS selectors & JS camelCase function calls inside backticks
+      const codeSpans = cleanedCross.matchAll(/`([^`]+)`/g);
+      for (const m of codeSpans) {
+        const token = m[1].trim();
+        if (!token) continue;
+        // Skip hex colors (#fff, #FCF0F1)
+        if (/^#[0-9a-f]{3}$|^#[0-9a-f]{6}$/i.test(token)) continue;
+        // ID selector (#keywords, #delReqModal, #ttl)
+        if (/^#[a-z][a-z0-9_-]{2,}$/i.test(token)) {
+          hits.push(`selector "${token}"`);
+          continue;
+        }
+        // Tag + class/id/attribute selector (ul.ac-pagination, select.sort-value, textarea[name="reason"])
+        if (/^(?:ul|ol|li|div|span|a|button|input|textarea|select|form|table|i|small)(?:[.#][a-z][a-z0-9_-]*|\[[a-z-]+(?:[~|^$*]?=)?[^\]]*\])/i.test(token)) {
+          hits.push(`selector "${token}"`);
+          continue;
+        }
+        // Standalone CSS class selector (.error, .disabled, .form-validate-container)
+        if (/^\.[a-z][a-z0-9_-]{2,}(?:\.[a-z0-9_-]+)*$/i.test(token) && !COMMON_FILE_EXTENSIONS.has(token.toLowerCase())) {
+          hits.push(`CSS class "${token}"`);
+          continue;
+        }
+        // JS camelCase function call (updateRecords(), buildSortValue())
+        if (/^[a-z]+[A-Z][a-zA-Z0-9]*\(\)$/.test(token)) {
+          hits.push(`JS function "${token}"`);
+        }
+      }
+
+      // 5. Hybrid DSL tokens leaking out of §4.1 into §5/§7 (and forbidden even in §4.1 on v2.4)
+      if (key === '5' || key === '7' || (isV24 && (key === '4' || key.startsWith('4.1')))) {
+        const dslMatch = cleanedCross.match(/\b(?:on:(?:change|input|blur|submit)|recover:(?:input|blur|submit)|block-input:[YN]|clear-on-err:[YN]|trim:[YN]|fullwidth:(?:allow|convert|reject)|min-count:\d+|max-count:\d+)\b/i);
+        if (dslMatch) {
+          hits.push(`Hybrid DSL "${dslMatch[0]}"`);
+        }
+      }
+
+      if (hits.length > 0) {
+        const uniqueHits = [...new Set(hits)].slice(0, 3).join(', ');
+        report.warn(
+          item.lineNo,
+          'TECH_LEAK',
+          isV24
+            ? `§${key}: Phát hiện chi tiết kỹ thuật / Hybrid DSL (${uniqueHits}) ở Spec nghiệp vụ v2.4 — hãy diễn đạt bằng tiếng Việt tự nhiên + tên UI gốc và đặt chi tiết kỹ thuật/selector/API tại DOM Companion.`
+            : `§${key}: Phát hiện chi tiết kỹ thuật (${uniqueHits}) ở tầng nghiệp vụ — hãy diễn đạt bằng ngôn ngữ UI gốc + mã FLD/ST/MSG (Hybrid DSL chỉ dùng trong §4.1; selector/endpoint đặt tại §A / DOM Companion).`,
+        );
+      }
+    }
+  }
+}
+
 function checkPlaceholdersAndHints(lines, report) {
   let inCodeBlock = false;
   for (let i = 0; i < lines.length; i += 1) {
@@ -507,6 +676,7 @@ function lintSpecFile(filePath, options = {}) {
     docId: null,
     specVersion: null,
     specType: null,
+    screenTier: null,
     status: null,
     title: null,
     openIssuesSummary: { AS: 0, 'OBS-Anomaly': 0, 'OBS-Legacy': 0 },
@@ -522,7 +692,7 @@ function lintSpecFile(filePath, options = {}) {
 
   const h1 = sections.find((s) => s.level === 1);
   if (h1) {
-    report.title = h1.title.replace(/^Đặc tả (?:chức năng|luồng):\s*/i, '').trim();
+    report.title = h1.title.replace(/^Đặc tả (?:chức năng|luồng|phân mảnh chức năng(?:\s*\(Feature Slice\))?):\s*/i, '').trim();
   }
 
   // Missing Template version: Error when explicitly targeted (unless --allow-legacy), Skip when batch-scanning dir
@@ -540,6 +710,8 @@ function lintSpecFile(filePath, options = {}) {
   // Check malformed tables & forbidden standalone "N/A" (both table cells AND list items outside code blocks)
   const isModern = isModernSpecVersion(templateVersion);
   const isV22 = isV22Plus(templateVersion);
+  const isV23 = isV23Plus(templateVersion);
+  const isV24 = isV24Plus(templateVersion);
 
   for (const sec of sections) {
     for (const tbl of extractTables(sec.lines)) {
@@ -570,24 +742,26 @@ function lintSpecFile(filePath, options = {}) {
     return { report, skippedLegacy: false };
   }
 
-  // === FULL v2.1 / v2.2 CHECKS ===
+  // === FULL v2.1 / v2.2 / v2.3 CHECKS ===
   checkPoReferences(sections, report);
   // 1. Document Control & Changelog Sync (§0)
   const sec0 = sections.find((s) => s.level === 2 && getSectionKey(s.title) === '0');
   const docMeta = new Map();
+  let domCompanionEntry = null;
   if (!sec0) {
     report.error(1, 'DOC_CONTROL', 'Thiếu §0 (Thông tin tài liệu / Document Control).');
   } else {
     const tables = extractTables(sec0.lines);
     if (tables.length === 0) {
-      report.error(sec0.startLine, 'DOC_CONTROL', '§0 phải dùng bảng 2 cột chuẩn v2.1.');
+      report.error(sec0.startLine, 'DOC_CONTROL', '§0 phải dùng bảng 2 cột chuẩn v2.1+.');
     } else {
       for (const r of tables[0].rows) {
         docMeta.set(r.cells[0], { value: r.cells[1], lineNo: r.lineNo });
       }
-      for (const key of REQUIRED_DOC_CONTROL_KEYS) {
+      const reqMetaKeys = isV23 ? REQUIRED_DOC_CONTROL_KEYS_V23 : REQUIRED_DOC_CONTROL_KEYS;
+      for (const key of reqMetaKeys) {
         if (!docMeta.has(key)) {
-          report.error(sec0.startLine, 'DOC_CONTROL', `Thiếu dòng bắt buộc "${key}" trong §0.`);
+          report.error(sec0.startLine, 'DOC_CONTROL', `Thiếu dòng bắt buộc "${key}" trong §0 (${templateVersion}).`);
         }
       }
 
@@ -617,6 +791,19 @@ function lintSpecFile(filePath, options = {}) {
         }
       }
 
+      const tierEntry = docMeta.get('Screen Tier');
+      if (tierEntry) {
+        const cleanTier = tierEntry.value.replace(/`/g, '').trim();
+        report.screenTier = cleanTier;
+        if (!VALID_SCREEN_TIERS.has(cleanTier)) {
+          report.error(tierEntry.lineNo, 'SCREEN_TIER', `Screen Tier "${cleanTier}" không hợp lệ (chỉ nhận: ${[...VALID_SCREEN_TIERS].join(', ')}).`);
+        }
+      } else if (isV22 && !isV24) {
+        report.warn(sec0.startLine, 'SCREEN_TIER', `Spec ${templateVersion} nên khai báo dòng "Screen Tier" ở §0 ("Tier 1 (Core)" hoặc "Tier 2 (Phụ trợ)").`);
+      }
+
+      domCompanionEntry = docMeta.get('DOM Companion') || null;
+
       const statusEntry = docMeta.get('Trạng thái');
       if (statusEntry) {
         const cleanStatus = statusEntry.value.replace(/`/g, '').trim();
@@ -627,20 +814,25 @@ function lintSpecFile(filePath, options = {}) {
         if (cleanStatus === 'Approved-Confirmed') {
           const devConfirmEntry = docMeta.get('Dev confirm (Người, ngày)');
           const devConfirmVal = devConfirmEntry ? devConfirmEntry.value.replace(/`/g, '').trim() : '';
-          if (!devConfirmVal || /^[-—]+$/.test(devConfirmVal) || /^N\/A$/i.test(devConfirmVal)) {
+          const hasDevConfirmRow = Boolean(devConfirmVal && !/^[-—]+$/.test(devConfirmVal) && !/^N\/A$/i.test(devConfirmVal));
+          const changelogRowsCheck = tables.length >= 2 ? tables[1].rows : [];
+          const hasDevConfirmChangelog = changelogRowsCheck.some((r) => /\[dev-confirm\]/i.test(r.cells[3] || ''));
+          if (!hasDevConfirmRow && !(isV23 && hasDevConfirmChangelog)) {
             report.error(
               devConfirmEntry ? devConfirmEntry.lineNo : statusEntry.lineNo,
               'DEV_CONFIRM_MISSING',
-              'Spec đang ở trạng thái "Approved-Confirmed" nhưng dòng "Dev confirm (Người, ngày)" ở §0 chưa ghi người và ngày Dev xác nhận.',
+              isV23
+                ? 'Spec v2.3 đang ở trạng thái "Approved-Confirmed" nhưng Changelog chưa có dòng "[dev-confirm]" ghi người và ngày Dev xác nhận.'
+                : 'Spec đang ở trạng thái "Approved-Confirmed" nhưng dòng "Dev confirm (Người, ngày)" ở §0 chưa ghi người và ngày Dev xác nhận.',
             );
           }
         }
       }
 
-      const envHostEntry = docMeta.get('Môi trường & Host');
-      if (envHostEntry && report.specType === 'As-Is (URL Survey)') {
+      const envHostEntry = docMeta.get('Môi trường & Host') || docMeta.get('Site / Môi trường / Viewport');
+      if (envHostEntry && (report.specType === 'As-Is (URL Survey)' || report.specType === 'Feature Slice (Sub-Screen)')) {
         if (/\bProduction\b/i.test(envHostEntry.value)) {
-          report.error(envHostEntry.lineNo, 'ENV_PRODUCTION', 'Loại Spec "As-Is (URL Survey)" đang ghi môi trường "Production" — chính sách khảo sát bắt buộc thực hiện trên Staging.');
+          report.error(envHostEntry.lineNo, 'ENV_PRODUCTION', `Loại Spec "${report.specType}" đang ghi môi trường "Production" — chính sách khảo sát bắt buộc thực hiện trên Staging.`);
         }
       }
 
@@ -661,9 +853,9 @@ function lintSpecFile(filePath, options = {}) {
         }
         if (report.status && REVIEWED_OR_APPROVED_STATUSES.has(report.status)) {
           const currentVerRows = changelogRows.filter((r) => (r.cells[0] || '').replace(/`/g, '').trim() === report.specVersion);
-          const hasReviewTag = currentVerRows.some((r) => /\[review\]/i.test(r.cells[3] || ''));
+          const hasReviewTag = currentVerRows.some((r) => /\[(?:review|dev-confirm)\]/i.test(r.cells[3] || ''));
           if (!hasReviewTag) {
-            report.error(lastRow.lineNo, 'CHANGELOG_SYNC', `Spec v${report.specVersion} đang ở trạng thái "${report.status}" nhưng Changelog của version này không có dòng nào mang tag "[review]".`);
+            report.error(lastRow.lineNo, 'CHANGELOG_SYNC', `Spec v${report.specVersion} đang ở trạng thái "${report.status}" nhưng Changelog của version này không có dòng nào mang tag "[review]" hoặc "[dev-confirm]".`);
           }
           if (/\[(?:content|resolve|deprecate)\]/i.test(lastRow.cells[3] || '')) {
             report.error(lastRow.lineNo, 'CHANGELOG_SYNC', `Dòng cuối Changelog mang tag thay đổi nội dung (${lastRow.cells[3]}) nên trạng thái phải quay về "Draft", không thể giữ "${report.status}".`);
@@ -674,34 +866,96 @@ function lintSpecFile(filePath, options = {}) {
   }
 
   const isFlowSpec = report.specType === 'Flow (E2E)' || (report.docId && report.docId.startsWith('FLOW-'));
+  const isSliceSpec = report.specType === 'Feature Slice (Sub-Screen)';
 
   checkHedgingAndVagueClaims(sections, isFlowSpec, report);
+  if (isV22) {
+    checkBusinessLayerCleanliness(sections, isFlowSpec, report, isV24);
+  }
 
-  // 1b. Overview (§1) URL Production & 1 URL Route = 1 Screen Spec Check
+  // 1b. Overview (§1) URL Production, 1 URL Route = 1 Screen Spec & v2.2/v2.3 Required Context Rows Check
   if (!isFlowSpec) {
     const sec1 = sections.find((s) => s.level === 2 && getSectionKey(s.title) === '1');
     if (sec1) {
+      let hasPageTitleRow = false;
+      let hasSurveyContextRow = false;
+      let hasCrossSystemRow = false;
+      let hasHubParentRow = false;
       for (const tbl of extractTables(sec1.lines)) {
         for (const r of tbl.rows) {
           const label = (r.cells[0] || '').trim();
           const val = (r.cells[1] || '').trim();
-          if (label === 'URL tham chiếu' && report.specType === 'As-Is (URL Survey)') {
+          if (/Page Title|H1\s*&\s*Header State|Tiêu đề\s*\/\s*Header/i.test(label) && val && val !== '-') hasPageTitleRow = true;
+          if (/Survey Context|Điều kiện hệ thống lúc khảo sát/i.test(label) && val && val !== '-') {
+            hasSurveyContextRow = true;
+            if (isV24 && !isSliceSpec) {
+              report.warn(r.lineNo, 'V24_RUN_LOG_IN_SPEC', '§1 (v2.4): Không lưu "Survey Context" tạm thời trong Spec nghiệp vụ — hãy đưa vào PR Coverage Summary.');
+            }
+          }
+          if (/Tích hợp|Múi giờ/i.test(label) && val && val !== '-') hasCrossSystemRow = true;
+          if (/Hub Spec cha/i.test(label) && val && val !== '-') hasHubParentRow = true;
+          if (label === 'URL tham chiếu' && (report.specType === 'As-Is (URL Survey)' || isSliceSpec)) {
             if (BARE_PRODUCTION_HOST_REGEX.test(val)) {
               report.error(r.lineNo, 'PROD_URL_FORBIDDEN', `§1 URL tham chiếu đang trỏ vào host Production ("${val}") — chỉ được khảo sát trên Staging.`);
             }
           }
-          if (label === 'URL Route & Query Params') {
+          if (label === 'URL Route & Query Params' || label === 'URL Route') {
             const routeMatches = [...val.matchAll(/`(\/[a-z0-9_./-]+)(?:\?[^`]*)?`/gi)].map((m) => m[1].toLowerCase());
             const distinctRoutes = new Set(routeMatches);
             if (distinctRoutes.size > 1) {
               report.warn(
                 r.lineNo,
                 'MULTI_ROUTE',
-                `§1 URL Route & Query Params đang chứa ${distinctRoutes.size} route khác nhau (${[...distinctRoutes].join(', ')}) — theo chuẩn "1 URL Route = 1 Screen Spec", hãy tách Screen Spec riêng cho từng URL route.`,
+                `§1 ${label} đang chứa ${distinctRoutes.size} route khác nhau (${[...distinctRoutes].join(', ')}) — theo chuẩn "1 URL Route = 1 Screen Spec", hãy tách Screen Spec riêng cho từng URL route.`,
               );
             }
           }
         }
+      }
+      if (isV22 && !isSliceSpec) {
+        if (!hasPageTitleRow) {
+          report.warn(sec1.startLine, 'V22_OVERVIEW_ROW', `§1 trong Spec ${templateVersion} cần có dòng "${isV24 ? 'Tiêu đề / Header' : 'Page Title / H1 & Header State'}" có nội dung.`);
+        }
+        if (!isV24 && !hasSurveyContextRow) {
+          report.warn(sec1.startLine, 'V22_OVERVIEW_ROW', `§1 trong Spec ${templateVersion} cần có dòng "Survey Context" (hoặc "Điều kiện hệ thống lúc khảo sát") có nội dung.`);
+        }
+        if (!isV24 && !hasCrossSystemRow) {
+          report.warn(sec1.startLine, 'V22_OVERVIEW_ROW', `§1 trong Spec ${templateVersion} cần có dòng "Tích hợp & Múi giờ nghiệp vụ" có nội dung.`);
+        }
+      } else if (isSliceSpec && !hasHubParentRow) {
+        report.warn(sec1.startLine, 'SLICE_PARENT_MISSING', 'Feature Slice §1 cần khai báo dòng "Hub Spec cha" trỏ về Screen Hub gốc.');
+      }
+    }
+
+    const sec2 = sections.find((s) => s.level === 2 && getSectionKey(s.title) === '2');
+    if (sec2 && isV22 && !isV24) {
+      let hasTestabilityRow = false;
+      for (const tbl of extractTables(sec2.lines)) {
+        for (const r of tbl.rows) {
+          const label = (r.cells[0] || '').trim();
+          const val = (r.cells[1] || '').trim();
+          if (/Testability|khả năng tự động hóa|Mutation Repeatability/i.test(label) && val && val !== '-') {
+            hasTestabilityRow = true;
+          }
+        }
+      }
+      if (!hasTestabilityRow) {
+        report.warn(sec2.startLine, 'V22_TESTABILITY_ROW', `§2 trong Spec ${templateVersion} cần có dòng "Testability, Blockers & Mutation Repeatability" (hoặc "Lưu ý khả năng tự động hóa").`);
+      }
+    }
+  } else if (isV22 && !isV24) {
+    const sec1 = sections.find((s) => s.level === 2 && getSectionKey(s.title) === '1');
+    if (sec1) {
+      let hasCrossSystemRow = false;
+      for (const tbl of extractTables(sec1.lines)) {
+        for (const r of tbl.rows) {
+          const label = (r.cells[0] || '').trim();
+          const val = (r.cells[1] || '').trim();
+          if (/Tích hợp|Múi giờ/i.test(label) && val && val !== '-') hasCrossSystemRow = true;
+        }
+      }
+      if (!hasCrossSystemRow) {
+        report.warn(sec1.startLine, 'V22_OVERVIEW_ROW', `Flow §1 trong Spec ${templateVersion} cần có dòng "Tích hợp & Múi giờ nghiệp vụ".`);
       }
     }
   }
@@ -725,6 +979,8 @@ function lintSpecFile(filePath, options = {}) {
   const fld41Subsections = new Set();
   const constrainedFldIds = new Map(); // fldId -> { lineNo }
   const interactiveFldIds = new Map(); // fldId -> { lineNo }
+  const acLockinChecks = []; // { acId, lineNo, text }
+  const sec43ExpectedChecks = []; // { fldId, lineNo, expectedCell }
   let hasInteractiveEventAction = false;
   const issues = new Map(); // id -> { lineNo, type, impact, status, sectionKey }
 
@@ -746,14 +1002,21 @@ function lintSpecFile(filePath, options = {}) {
 
     if (isOpenIssuesSection(sec)) {
       for (const tbl of extractTables(sec.lines)) {
+        const impactColIdx = tbl.header.findIndex((h) => /Ảnh hưởng/i.test(h));
+        const severityColIdx = tbl.header.findIndex((h) => /Mức độ|Severity|Ticket/i.test(h));
+        const statusColIdx = tbl.header.findIndex((h) => /Trạng thái/i.test(h));
+        const resolvedImpactIdx = impactColIdx >= 0 ? impactColIdx : 4;
+        const resolvedStatusIdx = statusColIdx >= 0 ? statusColIdx : Math.max(5, tbl.expectedCols - 1);
+        let hasAnomalyRow = false;
+
         for (const r of tbl.rows) {
           if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-' || r.cells[0] === '') continue;
           const idCell = r.cells[0];
           if (/^(?:AS|OBS)-\d+$/.test(idCell)) {
             registerId(idCell, r.lineNo, key, r.raw);
             const issueType = r.cells[1] || '';
-            const impact = r.cells[4] || '';
-            const issueStatus = r.cells[5] || '';
+            const impact = r.cells[resolvedImpactIdx] || '';
+            const issueStatus = r.cells[resolvedStatusIdx] || '';
 
             if (!VALID_ISSUE_TYPES.has(issueType)) {
               report.error(r.lineNo, 'ISSUE_TYPE', `§${key} (${idCell}): Loại "${issueType}" không hợp lệ (chỉ nhận: AS, OBS-Legacy, OBS-Anomaly).`);
@@ -763,6 +1026,17 @@ function lintSpecFile(filePath, options = {}) {
               }
               if (idCell.startsWith('OBS-') && !issueType.startsWith('OBS-')) {
                 report.error(r.lineNo, 'ISSUE_TYPE', `Mã "${idCell}" phải có Loại = "OBS-Legacy" hoặc "OBS-Anomaly" (hiện đang là "${issueType}").`);
+              }
+              if (issueType === 'OBS-Anomaly') {
+                hasAnomalyRow = true;
+                if (severityColIdx >= 0) {
+                  const sevVal = (r.cells[severityColIdx] || '').replace(/`/g, '').trim();
+                  if (!sevVal || sevVal === '-') {
+                    report.warn(r.lineNo, 'ANOMALY_SEVERITY', `§${key} (${idCell} — OBS-Anomaly): Thiếu mức độ nghiêm trọng ("High", "Medium" hoặc "Low") ở cột "Mức độ / Ticket".`);
+                  } else if (!VALID_ANOMALY_SEVERITY_REGEX.test(sevVal)) {
+                    report.error(r.lineNo, 'ANOMALY_SEVERITY', `§${key} (${idCell}): Giá trị cột "Mức độ / Ticket" "${sevVal}" không hợp lệ (chỉ nhận: High, Medium, Low, tùy chọn kèm "(TICKET-ID)").`);
+                  }
+                }
               }
               if (issueStatus !== 'Resolved' && issueStatus !== "Won't Fix") {
                 report.openIssuesSummary[issueType] = (report.openIssuesSummary[issueType] || 0) + 1;
@@ -775,6 +1049,9 @@ function lintSpecFile(filePath, options = {}) {
 
             issues.set(idCell, { lineNo: r.lineNo, type: issueType, impact, status: issueStatus, sectionKey: key });
           }
+        }
+        if (isV22 && hasAnomalyRow && severityColIdx < 0) {
+          report.warn(tbl.startLine, 'ISSUE_SEVERITY_COL', `§${key}: Bảng điểm mở v2.2 có OBS-Anomaly nên bổ sung cột "Mức độ / Ticket" (7 cột) để hỗ trợ triage nghi bug.`);
         }
       }
       continue;
@@ -797,7 +1074,8 @@ function lintSpecFile(filePath, options = {}) {
             const num = Number(r.cells[0].split('-')[1]);
             if (key === '4.2') {
               fld42Numbers.push({ num, id: r.cells[0], lineNo: r.lineNo });
-              const sortVal = (r.cells[3] || '').replace(/`/g, '').trim();
+              const sortColIdx = tbl.header.findIndex((h) => /^Sort$/i.test(h.trim()));
+              const sortVal = (r.cells[sortColIdx >= 0 ? sortColIdx : 3] || '').replace(/`/g, '').trim();
               if (sortVal && !VALID_SORT_VALUES.has(sortVal)) {
                 report.error(r.lineNo, 'ENUM_SORT', `§4.2 (${r.cells[0]}): Cột Sort "${sortVal}" không hợp lệ (chỉ nhận: Y, N).`);
               }
@@ -830,8 +1108,8 @@ function lintSpecFile(filePath, options = {}) {
                 const hasValueConstraint = /\b(?:len|range|fmt|ext|max-size|min-size|min-count|max-count|forbid-chars):|\btrim:Y\b|\bfullwidth:(?:convert|reject)\b/i.test(ruleVal);
                 if (reqVal === 'Y' || hasValueConstraint) {
                   constrainedFldIds.set(r.cells[0], { lineNo: r.lineNo });
-                  // Check Hybrid DSL on:* / recover:* for constrained input fields
-                  if (isInputType && !/\bAS-\d+\b/.test(ruleVal)) {
+                  // Check Hybrid DSL on:* / recover:* for constrained input fields (v2.1–v2.3 only; v2.4 uses plain Vietnamese)
+                  if (!isV24 && isInputType && !/\bAS-\d+\b/.test(ruleVal)) {
                     if (!/\bon:(?:change|input|blur|submit)\b/i.test(ruleVal)) {
                       report.warn(r.lineNo, 'DSL_TIMING', `§4.1 (${r.cells[0]}): Field có ràng buộc nhưng thiếu thời điểm kiểm tra "on:change|input|blur|submit" trong Hybrid DSL.`);
                     }
@@ -854,79 +1132,133 @@ function lintSpecFile(filePath, options = {}) {
       }
     } else if (!isFlowSpec && key === '6') {
       for (const tbl of extractTables(sec.lines)) {
-        const hasSourceCol = tbl.header.some((h) => /Nguồn/i.test(h));
+        const typeSourceColIdx = tbl.header.findIndex((h) => /Loại\s*\(\s*Nguồn\s*\)/i.test(h));
+        const hasSourceCol = typeSourceColIdx >= 0 || tbl.header.some((h) => /Nguồn/i.test(h));
         if (!hasSourceCol) {
-          report.error(tbl.startLine, 'MSG_SOURCE_COL', '§6 (Message Catalog) bản v2.1 bắt buộc phải có cột "Nguồn (Client/Server)".');
+          report.error(tbl.startLine, 'MSG_SOURCE_COL', '§6 (Message Catalog) bắt buộc phải có cột "Nguồn (Client/Server)" hoặc "Loại (Nguồn)".');
         }
         for (const r of tbl.rows) {
           if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-') continue;
           if (/^MSG-\d+$/.test(r.cells[0])) {
             registerId(r.cells[0], r.lineNo, key, r.raw);
-            const msgType = (r.cells[4] || '').replace(/`/g, '').trim();
-            if (msgType && !VALID_MSG_TYPES.has(msgType)) {
-              report.error(r.lineNo, 'MSG_TYPE', `§6 (${r.cells[0]}): Loại thông báo "${msgType}" không hợp lệ (chỉ nhận: ${[...VALID_MSG_TYPES].join(', ')}).`);
-            }
-            if (hasSourceCol && r.cells.length >= 6) {
-              const msgSource = (r.cells[5] || '').replace(/`/g, '').trim();
-              if (!VALID_MSG_SOURCES.has(msgSource)) {
-                report.error(r.lineNo, 'MSG_SOURCE', `§6 (${r.cells[0]}): Nguồn "${msgSource}" không hợp lệ (chỉ nhận: Client, Server, Client/Server).`);
+            if (typeSourceColIdx >= 0) {
+              const combined = (r.cells[typeSourceColIdx] || '').replace(/`/g, '').trim();
+              const m = combined.match(/^([A-Za-z]+)\s*\(([^)]+)\)$/);
+              if (!m) {
+                report.error(r.lineNo, 'MSG_TYPE', `§6 (${r.cells[0]}): Cột "Loại (Nguồn)" "${combined}" phải có dạng "<Loại> (<Nguồn>)", VD: "Inline (Client)" hoặc "Success (Server)".`);
+              } else {
+                const msgType = m[1].trim();
+                const msgSource = m[2].trim();
+                if (!VALID_MSG_TYPES.has(msgType)) {
+                  report.error(r.lineNo, 'MSG_TYPE', `§6 (${r.cells[0]}): Loại thông báo "${msgType}" không hợp lệ (chỉ nhận: ${[...VALID_MSG_TYPES].join(', ')}).`);
+                }
+                if (!VALID_MSG_SOURCES.has(msgSource)) {
+                  report.error(r.lineNo, 'MSG_SOURCE', `§6 (${r.cells[0]}): Nguồn "${msgSource}" không hợp lệ (chỉ nhận: Client, Server, Client/Server).`);
+                }
+              }
+            } else {
+              const msgType = (r.cells[4] || '').replace(/`/g, '').trim();
+              if (msgType && !VALID_MSG_TYPES.has(msgType)) {
+                report.error(r.lineNo, 'MSG_TYPE', `§6 (${r.cells[0]}): Loại thông báo "${msgType}" không hợp lệ (chỉ nhận: ${[...VALID_MSG_TYPES].join(', ')}).`);
+              }
+              if (hasSourceCol && r.cells.length >= 6) {
+                const msgSource = (r.cells[5] || '').replace(/`/g, '').trim();
+                if (!VALID_MSG_SOURCES.has(msgSource)) {
+                  report.error(r.lineNo, 'MSG_SOURCE', `§6 (${r.cells[0]}): Nguồn "${msgSource}" không hợp lệ (chỉ nhận: Client, Server, Client/Server).`);
+                }
               }
             }
           } else if (/^ERR-\d+$/.test(r.cells[0])) {
             registerId(r.cells[0], r.lineNo, key, r.raw);
-            report.error(r.lineNo, 'MSG_PREFIX', `Spec v2.1 chốt dùng mã "MSG-xx" thay vì "${r.cells[0]}".`);
+            report.error(r.lineNo, 'MSG_PREFIX', `Spec v2.1+ chốt dùng mã "MSG-xx" thay vì "${r.cells[0]}".`);
           }
         }
       }
     } else if ((!isFlowSpec && key === '7') || (isFlowSpec && key === '4')) {
-      let currentAc = null;
-      const finalizeAc = (ac) => {
-        if (!ac || ac.deprecated) return;
-        if (!ac.hasGiven || !ac.hasWhen || !ac.hasThen) {
-          const missing = [];
-          if (!ac.hasGiven) missing.push('Given');
-          if (!ac.hasWhen) missing.push('When');
-          if (!ac.hasThen) missing.push('Then');
-          report.error(ac.lineNo, 'AC_SCHEMA', `§${key} (${ac.id}): Thiếu dòng bắt buộc ${missing.join(', ')}.`);
-        }
-      };
-
-      for (const item of sec.lines) {
-        if (item.inCodeBlock) continue;
-        const m = item.text.match(/^\s*-\s*\*\*((?:E2E-)?AC-\d+)\b/);
-        if (m) {
-          finalizeAc(currentAc);
-          registerId(m[1], item.lineNo, key, item.text);
-          const isDeprecated = /\bDeprecated\b/i.test(item.text);
-          currentAc = { id: m[1], lineNo: item.lineNo, deprecated: isDeprecated, hasGiven: false, hasWhen: false, hasThen: false };
-
-          if (!isDeprecated) {
-            const typeMatch = item.text.match(/Loại:\s*`?([^`—\n]+?)`?(?:\s*—|$)/);
-            if (!typeMatch) {
-              report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Thiếu thuộc tính "Loại:" (${[...VALID_AC_TYPES].join(', ')}).`);
-            } else {
-              const acType = typeMatch[1].trim();
-              if (!VALID_AC_TYPES.has(acType)) {
-                report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Loại "${acType}" không hợp lệ (chỉ nhận: ${[...VALID_AC_TYPES].join(', ')}).`);
+      const acTables = extractTables(sec.lines).filter((t) => t.expectedCols >= 5 && /^ID$/i.test((t.header[0] || '').trim()));
+      if (acTables.length > 0) {
+        // v2.3 Compact AC Table format: | ID | Kịch bản | Loại | Priority | Ref |
+        for (const tbl of acTables) {
+          for (const r of tbl.rows) {
+            if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-') continue;
+            const acId = (r.cells[0] || '').replace(/`/g, '').trim();
+            if (!/^(?:E2E-)?AC-\d+$/.test(acId)) continue;
+            registerId(acId, r.lineNo, key, r.raw);
+            const isDeprecated = /\bDeprecated\b/i.test(r.raw);
+            if (!isDeprecated) {
+              const scenario = (r.cells[1] || '').trim();
+              if (!scenario) {
+                report.error(r.lineNo, 'AC_SCHEMA', `§${key} (${acId}): Thiếu nội dung kịch bản nghiệm thu ở cột 2.`);
+              } else {
+                acLockinChecks.push({ acId, lineNo: r.lineNo, text: scenario });
               }
-            }
-            const prioMatch = item.text.match(/Priority:\s*`?([^`—\n]+?)`?(?:\s*—|$)/);
-            if (!prioMatch) {
-              report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Thiếu thuộc tính "Priority:" (High, Medium, Low).`);
-            } else {
-              const acPrio = prioMatch[1].trim();
-              if (!VALID_AC_PRIORITIES.has(acPrio)) {
-                report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Priority "${acPrio}" không hợp lệ (chỉ nhận: High, Medium, Low).`);
+              const acType = (r.cells[2] || '').replace(/`/g, '').trim();
+              if (!acType || !VALID_AC_TYPES.has(acType)) {
+                report.error(r.lineNo, 'AC_SCHEMA', `§${key} (${acId}): Loại "${acType}" không hợp lệ (chỉ nhận: ${[...VALID_AC_TYPES].join(', ')}).`);
+              }
+              const acPrio = (r.cells[3] || '').replace(/`/g, '').trim();
+              if (!acPrio || !VALID_AC_PRIORITIES.has(acPrio)) {
+                report.error(r.lineNo, 'AC_SCHEMA', `§${key} (${acId}): Priority "${acPrio}" không hợp lệ (chỉ nhận: High, Medium, Low).`);
               }
             }
           }
-        } else if (currentAc) {
-          if (/^\s*-\s*\*\*Given:\*\*\s*\S/.test(item.text)) currentAc.hasGiven = true;
-          if (/^\s*-\s*\*\*When:\*\*\s*\S/.test(item.text)) currentAc.hasWhen = true;
-          if (/^\s*-\s*\*\*Then:\*\*\s*\S/.test(item.text)) currentAc.hasThen = true;
         }
+      } else {
+        // v2.1 / v2.2 Given/When/Then list format
+        let currentAc = null;
+        const finalizeAc = (ac) => {
+          if (!ac || ac.deprecated) return;
+          if (!ac.hasGiven || !ac.hasWhen || !ac.hasThen) {
+            const missing = [];
+            if (!ac.hasGiven) missing.push('Given');
+            if (!ac.hasWhen) missing.push('When');
+            if (!ac.hasThen) missing.push('Then');
+            report.error(ac.lineNo, 'AC_SCHEMA', `§${key} (${ac.id}): Thiếu dòng bắt buộc ${missing.join(', ')}.`);
+          }
+        };
+
+        for (const item of sec.lines) {
+          if (item.inCodeBlock) continue;
+          const m = item.text.match(/^\s*-\s*\*\*((?:E2E-)?AC-\d+)\b/);
+          if (m) {
+            finalizeAc(currentAc);
+            registerId(m[1], item.lineNo, key, item.text);
+            const isDeprecated = /\bDeprecated\b/i.test(item.text);
+            currentAc = { id: m[1], lineNo: item.lineNo, deprecated: isDeprecated, hasGiven: false, hasWhen: false, hasThen: false };
+
+            if (!isDeprecated) {
+              const typeMatch = item.text.match(/Loại:\s*`?([^`—\n]+?)`?(?:\s*—|$)/);
+              if (!typeMatch) {
+                report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Thiếu thuộc tính "Loại:" (${[...VALID_AC_TYPES].join(', ')}).`);
+              } else {
+                const acType = typeMatch[1].trim();
+                if (!VALID_AC_TYPES.has(acType)) {
+                  report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Loại "${acType}" không hợp lệ (chỉ nhận: ${[...VALID_AC_TYPES].join(', ')}).`);
+                }
+              }
+              const prioMatch = item.text.match(/Priority:\s*`?([^`—\n]+?)`?(?:\s*—|$)/);
+              if (!prioMatch) {
+                report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Thiếu thuộc tính "Priority:" (High, Medium, Low).`);
+              } else {
+                const acPrio = prioMatch[1].trim();
+                if (!VALID_AC_PRIORITIES.has(acPrio)) {
+                  report.error(item.lineNo, 'AC_SCHEMA', `§${key} (${m[1]}): Priority "${acPrio}" không hợp lệ (chỉ nhận: High, Medium, Low).`);
+                }
+              }
+            }
+          } else if (currentAc) {
+            if (/^\s*-\s*\*\*Given:\*\*\s*\S/.test(item.text)) currentAc.hasGiven = true;
+            if (/^\s*-\s*\*\*When:\*\*\s*\S/.test(item.text)) currentAc.hasWhen = true;
+            if (/^\s*-\s*\*\*Then:\*\*\s*\S/.test(item.text)) {
+              currentAc.hasThen = true;
+              if (!currentAc.deprecated) {
+                acLockinChecks.push({ acId: currentAc.id, lineNo: item.lineNo, text: item.text });
+              }
+            }
+          }
+        }
+        finalizeAc(currentAc);
       }
-      finalizeAc(currentAc);
     } else if (!isFlowSpec && key === 'D') {
       for (const tbl of extractTables(sec.lines)) {
         for (const r of tbl.rows) {
@@ -935,11 +1267,18 @@ function lintSpecFile(filePath, options = {}) {
         }
       }
     } else if (!isFlowSpec && key === 'E') {
+      if (isV23) {
+        report.warn(sec.startLine, 'V23_SECTION_E_DEPRECATED', 'Spec v2.3 bỏ mục §E (CRUD Matrix) để tránh trùng lặp — hãy đặt thông tin tại §1.3, §4.1, §A và §C.');
+      }
       for (const tbl of extractTables(sec.lines)) {
         for (const r of tbl.rows) {
           if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-') continue;
           if (/^OP-\d+$/.test(r.cells[0])) registerId(r.cells[0], r.lineNo, key, r.raw);
         }
+      }
+    } else if (!isFlowSpec && (key === 'B' || key === 'B.1' || key === 'B.2') && isV23) {
+      if (key === 'B') {
+        report.warn(sec.startLine, 'V23_INLINE_B_DEPRECATED', 'Spec v2.3 tách phần kỹ thuật §B sang file DOM Companion (_dom/<slug>-dom.md) để giữ sạch Spec nghiệp vụ.');
       }
     } else if (!isFlowSpec && (key === 'F' || key === 'F.1' || key === 'F.2')) {
       for (const tbl of extractTables(sec.lines)) {
@@ -1009,8 +1348,11 @@ function lintSpecFile(filePath, options = {}) {
 
   const coveredTestDataFlds = new Set();
   const coveredB1Refs = new Set();
+  const fld42IdSet = new Set(fld42Numbers.map((x) => x.id));
   let hasSectionA = false;
   let hasSectionB1 = false;
+  let hasListScopeHook = false;
+  let hasSection42Hook = false;
 
   for (const sec of sections) {
     const key = getSectionKey(sec.title);
@@ -1018,9 +1360,11 @@ function lintSpecFile(filePath, options = {}) {
 
     if (isOpenIssuesSection(sec)) {
       for (const tbl of extractTables(sec.lines)) {
+        const impactColIdx = tbl.header.findIndex((h) => /Ảnh hưởng/i.test(h));
+        const resolvedImpactIdx = impactColIdx >= 0 ? impactColIdx : 4;
         for (const r of tbl.rows) {
           if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-' || r.cells[0] === '') continue;
-          validateRefsInText(r.cells[4] || '', r.lineNo, `§${key} (${r.cells[0]} Ảnh hưởng tới)`);
+          validateRefsInText(r.cells[resolvedImpactIdx] || '', r.lineNo, `§${key} (${r.cells[0]} Ảnh hưởng tới)`);
         }
       }
       continue;
@@ -1043,6 +1387,9 @@ function lintSpecFile(filePath, options = {}) {
           } else if (fldCell) {
             validateRefsInText(fldCell, r.lineNo, '§4.3 (FLD)');
           }
+          if (r.cells.length >= 5) {
+            sec43ExpectedChecks.push({ fldId: fldCell || 'row', lineNo: r.lineNo, expectedCell: r.cells[4] || '' });
+          }
           for (let ci = 1; ci < r.cells.length; ci += 1) {
             validateRefsInText(r.cells[ci] || '', r.lineNo, `§4.3 (${fldCell || 'row'})`);
           }
@@ -1053,10 +1400,13 @@ function lintSpecFile(filePath, options = {}) {
 
     if (!isFlowSpec && key === 'A') {
       hasSectionA = true;
+      if (isV24) {
+        report.warn(sec.startLine, 'V24_SECTION_A_MOVED', 'Spec v2.4 chuyển bảng API/Network & Mutation Repeatability (§A) sang Mục 3 của DOM Companion (_dom/<slug>-dom.md) để giữ sạch Spec nghiệp vụ.');
+      }
       for (const tbl of extractTables(sec.lines)) {
-        const hasImpactCol = tbl.header.some((h) => /Tác động|Quota|Email/i.test(h));
+        const hasImpactCol = tbl.header.some((h) => /Tác động|Quota|Email|Repeatability/i.test(h));
         if (!hasImpactCol) {
-          report.warn(tbl.startLine, 'EVENT_IMPACT_COL', '§A (Event → System Response) nên có cột cuối "Tác động dữ liệu / Quota / Email".');
+          report.warn(tbl.startLine, 'EVENT_IMPACT_COL', '§A (Event → System Response) nên có cột cuối "Tác động dữ liệu & Repeatability" (hoặc "Tác động dữ liệu / Quota / Email").');
         }
         for (const r of tbl.rows) {
           if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-') continue;
@@ -1083,7 +1433,10 @@ function lintSpecFile(filePath, options = {}) {
         for (const r of tbl.rows) {
           if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-') continue;
           const refId = (r.cells[0] || '').replace(/`/g, '').trim();
-          if (/^(?:FLD|ST|MSG)-\d+$/.test(refId)) {
+          if (/^SCOPE-\d+$/.test(refId) || /LIST-ITEM|CARD|ROW/i.test(refId)) {
+            hasListScopeHook = true;
+            coveredB1Refs.add(refId);
+          } else if (/^(?:FLD|ST|MSG)-\d+$/.test(refId)) {
             const def = definedIds.get(refId);
             const expectedPrefix = refId.startsWith('FLD-') ? '4' : refId.startsWith('ST-') ? '3' : '6';
             if (!def || !def.sectionKey.startsWith(expectedPrefix)) {
@@ -1092,25 +1445,31 @@ function lintSpecFile(filePath, options = {}) {
               report.error(r.lineNo, 'B1_SYNC', `§B.1: "${refId}" đã Deprecated ở §${expectedPrefix}.`);
             } else {
               coveredB1Refs.add(refId);
+              if (fld42IdSet.has(refId)) hasSection42Hook = true;
             }
           } else if (refId) {
             validateRefsInText(refId, r.lineNo, '§B.1 (Ref)');
           }
           for (let ci = 1; ci < r.cells.length; ci += 1) {
-            validateRefsInText(r.cells[ci] || '', r.lineNo, `§B.1 (${refId})`);
+            const cellWithoutScopes = (r.cells[ci] || '').replace(/\bSCOPE-\d+\b/g, '');
+            validateRefsInText(cellWithoutScopes, r.lineNo, `§B.1 (${refId})`);
           }
         }
       }
       continue;
     }
 
-    if (key === '1.2') {
+    if (key === '1.2' || key === '1.4') {
       for (const tbl of extractTables(sec.lines)) {
         for (const r of tbl.rows) {
-          validateRefsInText(r.cells[0] || '', r.lineNo, '§1.2 (Trigger)');
-          validateCrossDocIds(r.cells[1] || '', r.lineNo, '§1.2 (Màn đích)', false);
-          for (let ci = 2; ci < r.cells.length; ci += 1) {
-            validateRefsInText(r.cells[ci] || '', r.lineNo, '§1.2');
+          if (key === '1.2') {
+            validateRefsInText(r.cells[0] || '', r.lineNo, '§1.2 (Trigger)');
+            validateCrossDocIds(r.cells[1] || '', r.lineNo, '§1.2 (Màn đích)', false);
+            for (let ci = 2; ci < r.cells.length; ci += 1) {
+              validateRefsInText(r.cells[ci] || '', r.lineNo, '§1.2');
+            }
+          } else {
+            validateCrossDocIds(r.cells[0] || '', r.lineNo, '§1.4 (Feature Slice)', false);
           }
         }
       }
@@ -1128,21 +1487,39 @@ function lintSpecFile(filePath, options = {}) {
     }
 
     if ((!isFlowSpec && key === '7') || (isFlowSpec && key === '4')) {
-      for (const item of sec.lines) {
-        if (item.inCodeBlock) continue;
-        const refMatch = item.text.match(/\bRef:\*?\*?\s*(.+)$/);
-        if (refMatch) {
-          validateRefsInText(refMatch[1], item.lineNo, `§${key} (AC Ref)`);
-          if (/\bAS-\d+\b/.test(stripCrossDocRefs(refMatch[1]))) {
-            report.warn(item.lineNo, 'AS_IN_AC_REF', `§${key} (AC Ref): Tránh gắn AS-xx trực tiếp vào Ref của AC đã kiểm chứng độc lập (nguy cơ block oan Automation).`);
+      const acTables = extractTables(sec.lines).filter((t) => t.expectedCols >= 5 && /^ID$/i.test((t.header[0] || '').trim()));
+      if (acTables.length > 0) {
+        for (const tbl of acTables) {
+          for (const r of tbl.rows) {
+            if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-') continue;
+            const acId = (r.cells[0] || '').replace(/`/g, '').trim();
+            validateRefsInText(r.cells[1] || '', r.lineNo, `§${key} (${acId})`);
+            const refCell = r.cells[4] || '';
+            validateRefsInText(refCell, r.lineNo, `§${key} (${acId} Ref)`);
+            if (/\bAS-\d+\b/.test(stripCrossDocRefs(refCell))) {
+              report.warn(r.lineNo, 'AS_IN_AC_REF', `§${key} (${acId} Ref): Tránh gắn AS-xx trực tiếp vào Ref của AC đã kiểm chứng độc lập (nguy cơ block oan Automation).`);
+            }
+            if (isFlowSpec) {
+              validateCrossDocIds(refCell, r.lineNo, `Flow §${key} (${acId} Ref)`, true);
+            }
           }
-          if (isFlowSpec) {
-            validateCrossDocIds(refMatch[1], item.lineNo, `Flow §${key} (AC Ref)`, true);
+        }
+      } else {
+        for (const item of sec.lines) {
+          if (item.inCodeBlock) continue;
+          const refMatch = item.text.match(/\bRef:\*?\*?\s*(.+)$/);
+          if (refMatch) {
+            validateRefsInText(refMatch[1], item.lineNo, `§${key} (AC Ref)`);
+            if (/\bAS-\d+\b/.test(stripCrossDocRefs(refMatch[1]))) {
+              report.warn(item.lineNo, 'AS_IN_AC_REF', `§${key} (AC Ref): Tránh gắn AS-xx trực tiếp vào Ref của AC đã kiểm chứng độc lập (nguy cơ block oan Automation).`);
+            }
+            if (isFlowSpec) {
+              validateCrossDocIds(refMatch[1], item.lineNo, `Flow §${key} (AC Ref)`, true);
+            }
+          } else {
+            const withoutLeadingId = item.text.replace(/^\s*-\s*\*\*(?:E2E-)?AC-\d+\b/, '');
+            validateRefsInText(withoutLeadingId, item.lineNo, `§${key}`);
           }
-        } else {
-          // Validate refs inside Given/When/Then prose too
-          const withoutLeadingId = item.text.replace(/^\s*-\s*\*\*(?:E2E-)?AC-\d+\b/, '');
-          validateRefsInText(withoutLeadingId, item.lineNo, `§${key}`);
         }
       }
       continue;
@@ -1159,7 +1536,7 @@ function lintSpecFile(filePath, options = {}) {
       if (cells) {
         if (isSeparatorRow(cells) || isEmptyReviewedRow(cells)) continue;
         // Skip header row
-        if (['ID', 'FLD', 'Mục', 'Hành vi', 'Hành vi / Thành phần', 'Param / Mode', 'Trigger (FLD)', 'Từ trạng thái', 'Loại', 'Role', 'Thao tác'].includes(cells[0])) continue;
+        if (['ID', 'FLD', 'Mục', 'Hành vi', 'Hành vi / Thành phần', 'Param / Mode', 'Trigger', 'Trigger (FLD)', 'Từ trạng thái', 'Loại', 'Role', 'Thao tác'].includes(cells[0])) continue;
         const startCol = isDefiningTableSec ? 1 : 0;
         for (let ci = startCol; ci < cells.length; ci += 1) {
           validateRefsInText(cells[ci] || '', item.lineNo, `§${key} (${cells[0]})`);
@@ -1176,7 +1553,60 @@ function lintSpecFile(filePath, options = {}) {
     }
   }
 
-  // Coverage checks for §4.1 Region Split (>= 12 FLDs), §4.3 (Test Data), §A (Event → System Response) & §B.1
+  // 4b. Anti-Specification-Lock-in checks (AC_ANOMALY_LOCKIN & SECTION_43_BUG_EXPECTED)
+  for (const chk of acLockinChecks) {
+    const obsRefs = [...stripCrossDocRefs(chk.text).matchAll(/\b(OBS-\d+)\b/g)].map((m) => m[1]);
+    for (const obsId of new Set(obsRefs)) {
+      const issue = issues.get(obsId);
+      if (issue && issue.type === 'OBS-Anomaly' && issue.status !== 'Resolved') {
+        report.error(
+          chk.lineNo,
+          'AC_ANOMALY_LOCKIN',
+          `${chk.acId}: Không được chốt hành vi nghi bug "${obsId}" (OBS-Anomaly, ${issue.status}) vào nội dung Then/Kịch bản của AC — hãy giữ AC chỉ mô tả hành vi chuẩn và ghi nghi bug tại §4.1/§4.3/§8.`,
+        );
+      }
+    }
+  }
+  for (const row of sec43ExpectedChecks) {
+    const obsRefs = [...stripCrossDocRefs(row.expectedCell).matchAll(/\b(OBS-\d+)\b/g)].map((m) => m[1]);
+    for (const obsId of new Set(obsRefs)) {
+      const issue = issues.get(obsId);
+      if (issue && issue.type === 'OBS-Anomaly' && issue.status !== 'Resolved') {
+        if (!/(?:kỳ vọng|expected)/i.test(row.expectedCell)) {
+          report.warn(
+            row.lineNo,
+            'SECTION_43_BUG_EXPECTED',
+            `§4.3 (${row.fldId}): Cột Kết quả/Kỳ vọng chứa nghi bug "${obsId}" (OBS-Anomaly) nhưng chưa tách rõ 2 vế "Hiện tại [${obsId}]: ... / Kỳ vọng chuẩn: ...".`,
+          );
+        }
+      }
+    }
+  }
+
+  // 4c. v2.3 / v2.4 DOM Companion File Validation
+  let hasDomCompanion = false;
+  let hasDomApiSection = false;
+  if (!isFlowSpec && isV23 && domCompanionEntry) {
+    const rawDomVal = (domCompanionEntry.value || '').trim();
+    if (rawDomVal && !/^[-—]+$/.test(rawDomVal)) {
+      const domPath = resolveDomCompanionPath(filePath, rawDomVal);
+      if (!domPath || !fs.existsSync(domPath)) {
+        report.error(
+          domCompanionEntry.lineNo,
+          'DOM_COMPANION_MISSING',
+          `§0 DOM Companion trỏ tới "${rawDomVal}" nhưng không tìm thấy file tại ${domPath ? path.relative(process.cwd(), domPath) : rawDomVal}.`,
+        );
+      } else {
+        const domRes = lintDomCompanionFile(domPath, report, definedIds, fld42IdSet, coveredB1Refs);
+        hasDomCompanion = domRes.hasDomHooksTable;
+        hasDomApiSection = domRes.hasDomApiSection;
+        if (domRes.hasListScopeHook) hasListScopeHook = true;
+        if (domRes.hasSection42Hook) hasSection42Hook = true;
+      }
+    }
+  }
+
+  // Coverage checks for §4.1 Region Split (>= 12 FLDs), Size Budget (v2.3 / v2.4), §4.3 (v2.1/v2.2), §A & DOM Hooks
   if (!isFlowSpec && fld41Numbers.length >= 12) {
     if (fld41Subsections.size < 2) {
       report.warn(
@@ -1192,12 +1622,31 @@ function lintSpecFile(filePath, options = {}) {
         report.warn(
           sec4 ? sec4.startLine : fld41Numbers[0].lineNo,
           'REGION_SPLIT',
-          `§4 có ${fld41Numbers.length} FLD (≥ 12) — bản v2.2 cần có khối "Bản đồ vùng UI (UI Region Map)" gọn ở đầu §4 để Manual QA dễ định vị.`,
+          `§4 có ${fld41Numbers.length} FLD (≥ 12) — bản ${templateVersion} cần có khối "Bản đồ vùng UI (UI Region Map)" gọn ở đầu §4 để Manual QA dễ định vị.`,
         );
       }
     }
   }
-  if (!isFlowSpec && constrainedFldIds.size > 0) {
+  if (!isFlowSpec && isV24 && !isSliceSpec) {
+    const byteSize = Buffer.byteLength(content, 'utf8');
+    if (lines.length > V24_SIZE_BUDGET_LINES || byteSize > V24_SIZE_BUDGET_BYTES || fld41Numbers.length > V24_SIZE_BUDGET_FLDS) {
+      const kb = (byteSize / 1024).toFixed(1);
+      report.warn(
+        1,
+        'SIZE_BUDGET',
+        `Spec v2.4 vượt Dual Size Budget (${lines.length} dòng / ${kb} KB / ${fld41Numbers.length} FLD ở §4.1; ngưỡng ≤ ${V24_SIZE_BUDGET_LINES} dòng, ≤ ${(V24_SIZE_BUDGET_BYTES / 1024).toFixed(0)} KB, ≤ ${V24_SIZE_BUDGET_FLDS} nhóm FLD) — hãy cắt lặp, chuyển kỹ thuật sang _dom/ hoặc tách Feature Slice (§1.4).`,
+      );
+    }
+  } else if (!isFlowSpec && isV23 && !isSliceSpec) {
+    if (lines.length > V23_SIZE_BUDGET_LINES || fld41Numbers.length > V23_SIZE_BUDGET_FLDS) {
+      report.warn(
+        1,
+        'SIZE_BUDGET',
+        `Spec v2.3 vượt Size Budget (${lines.length} dòng / ${fld41Numbers.length} FLD ở §4.1; ngưỡng khuyến nghị ≤ ${V23_SIZE_BUDGET_LINES} dòng và ≤ ${V23_SIZE_BUDGET_FLDS} FLD) — hãy cắt lặp hoặc tách Feature Slice (§1.4) theo mô hình Hub + Slice.`,
+      );
+    }
+  }
+  if (!isFlowSpec && !isV23 && constrainedFldIds.size > 0) {
     const missingTestData = [];
     let firstMissingLine = 1;
     for (const [fldId, info] of constrainedFldIds.entries()) {
@@ -1214,24 +1663,72 @@ function lintSpecFile(filePath, options = {}) {
       );
     }
   }
-  if (!isFlowSpec && hasInteractiveEventAction && !hasSectionA) {
+  if (!isFlowSpec && !isV24 && hasInteractiveEventAction && !hasSectionA) {
     report.warn(1, 'MISSING_EVENT_SECTION', '§4.1 có nút/thao tác Submit hoặc gọi AJAX nhưng tài liệu thiếu mục "## A. Event → System Response".');
   }
-  if (!isFlowSpec && isV22 && hasSectionB1 && interactiveFldIds.size > 0) {
-    const missingB1 = [];
-    let firstMissingLine = 1;
-    for (const [fldId, info] of interactiveFldIds.entries()) {
-      if (!coveredB1Refs.has(fldId)) {
-        if (missingB1.length === 0) firstMissingLine = info.lineNo;
-        missingB1.push(fldId);
-      }
-    }
-    if (missingB1.length > 0) {
+  if (!isFlowSpec && isV24 && hasInteractiveEventAction && hasDomCompanion && !hasDomApiSection && report.screenTier === 'Tier 1 (Core)') {
+    report.warn(1, 'DOM_COMPANION_API_MISSING', 'Spec v2.4 (Tier 1) có thao tác Submit/AJAX nhưng DOM Companion thiếu Mục 3 "API / Network & Mutation Repeatability".');
+  }
+
+  const hasAnyDomHooks = hasDomCompanion || hasSectionB1;
+  const domHooksLabel = isV23 && hasDomCompanion ? 'DOM Companion' : '§B.1';
+  if (!isFlowSpec && isV22 && interactiveFldIds.size > 0) {
+    if (!hasAnyDomHooks && report.screenTier === 'Tier 1 (Core)') {
       report.warn(
-        firstMissingLine,
-        'B1_COVERAGE',
-        `§B.1 chưa bao phủ các interactive FLD ở §4.1: ${missingB1.join(', ')}.`,
+        1,
+        isV23 ? 'MISSING_DOM_COMPANION' : 'MISSING_B1_TIER1',
+        isV23
+          ? 'Screen Tier là "Tier 1 (Core)" nhưng chưa khai báo file DOM Companion (_dom/<slug>-dom.md) ở §0.'
+          : 'Screen Tier là "Tier 1 (Core)" nhưng tài liệu thiếu mục "### B.1 DOM Hooks" (5 cột Automation-Ready).',
       );
+    }
+    if (hasAnyDomHooks) {
+      const missingB1 = [];
+      let firstMissingLine = 1;
+      for (const [fldId, info] of interactiveFldIds.entries()) {
+        if (!coveredB1Refs.has(fldId)) {
+          if (missingB1.length === 0) firstMissingLine = info.lineNo;
+          missingB1.push(fldId);
+        }
+      }
+      if (missingB1.length > 0) {
+        report.warn(
+          firstMissingLine,
+          'B1_COVERAGE',
+          `${domHooksLabel} chưa bao phủ các interactive FLD ở §4.1: ${missingB1.join(', ')}.`,
+        );
+      }
+
+      if (report.screenTier === 'Tier 1 (Core)') {
+        const activeStIds = [...definedIds.entries()].filter(([id, m]) => /^ST-\d+$/.test(id) && !m.deprecated).map(([id]) => id);
+        const activeMsgIds = [...definedIds.entries()].filter(([id, m]) => /^MSG-\d+$/.test(id) && !m.deprecated).map(([id]) => id);
+        const coveredStCount = [...coveredB1Refs].filter((id) => /^ST-\d+$/.test(id)).length;
+        const coveredMsgCount = [...coveredB1Refs].filter((id) => /^MSG-\d+$/.test(id)).length;
+        if (activeStIds.length >= 3 && coveredStCount < 2) {
+          report.warn(
+            1,
+            'B1_STATE_MSG_COVERAGE',
+            `${domHooksLabel} (Tier 1) mới phủ ${coveredStCount}/${activeStIds.length} ST-xx — nên bổ sung locator cho các trạng thái UI chính (modal, empty, loading, success).`,
+          );
+        }
+        if (activeMsgIds.length >= 2 && coveredMsgCount === 0) {
+          report.warn(
+            1,
+            'B1_STATE_MSG_COVERAGE',
+            `${domHooksLabel} (Tier 1) chưa phủ MSG-xx container nào (${activeMsgIds.length} MSG ở §6) — nên bổ sung locator cho các vùng hiển thị thông báo chính.`,
+          );
+        }
+        if (fld42Numbers.length > 0 && (!hasListScopeHook || !hasSection42Hook)) {
+          const missingParts = [];
+          if (!hasListScopeHook) missingParts.push('Container/Card Scope (SCOPE-01 / LIST-ITEM)');
+          if (!hasSection42Hook) missingParts.push('Read-Only Assertion Hook cho cột §4.2');
+          report.warn(
+            1,
+            'B1_LIST_SCOPE',
+            `${domHooksLabel} (Tier 1 có §4.2) thiếu ${missingParts.join(' và ')} — cần bổ sung để tránh Playwright Strict Mode Violation và phục vụ assert bảng/danh sách.`,
+          );
+        }
+      }
     }
   }
 
@@ -1282,6 +1779,124 @@ function lintSpecFile(filePath, options = {}) {
   }
 
   return { report, skippedLegacy: false };
+}
+
+function resolveDomCompanionPath(specPath, rawVal) {
+  const mdLink = rawVal.match(/\[[^\]]*\]\(([^)]+)\)/);
+  const target = (mdLink ? mdLink[1] : rawVal).replace(/`/g, '').trim();
+  if (!target || /^https?:\/\//i.test(target)) return null;
+  return path.resolve(path.dirname(specPath), target);
+}
+
+function lintDomCompanionFile(domPath, specReport, definedIds, fld42IdSet, coveredB1Refs) {
+  const domBase = path.basename(domPath);
+  const content = fs.readFileSync(domPath, 'utf8');
+  const { lines, sections } = parseMarkdownStructure(content);
+  const prefixedReport = {
+    error(lineNo, code, msg) {
+      specReport.error(lineNo, code, `[${domBase}] ${msg}`);
+    },
+    warn(lineNo, code, msg) {
+      specReport.warn(lineNo, code, `[${domBase}] ${msg}`);
+    },
+  };
+
+  checkPlaceholdersAndHints(lines, prefixedReport);
+  checkDataPrivacy(lines, prefixedReport);
+
+  const definedScopes = new Set();
+  let hasDomHooksTable = false;
+  let hasListScopeHook = false;
+  let hasSection42Hook = false;
+  let hasDomApiSection = false;
+
+  for (const sec of sections) {
+    const key = getSectionKey(sec.title);
+    for (const tbl of extractTables(sec.lines)) {
+      for (const bad of tbl.malformedRows) {
+        prefixedReport.error(bad.lineNo, 'TABLE_COLS', `Số cột bảng Markdown không khớp (có ${bad.got}, header ${bad.expected}).`);
+      }
+      for (const r of tbl.rows) {
+        for (const cell of r.cells) {
+          if (/^`?N\/A`?$/i.test(cell.trim())) {
+            prefixedReport.error(r.lineNo, 'NA_FORBIDDEN', 'Cấm ghi "N/A" trong DOM Companion.');
+          }
+        }
+      }
+
+      if (key === '1') {
+        for (const r of tbl.rows) {
+          if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-') continue;
+          const sid = (r.cells[0] || '').replace(/`/g, '').trim();
+          if (/^SCOPE-\d+$/.test(sid)) {
+            definedScopes.add(sid);
+            if (/LIST-ITEM|CARD|ROW|THẺ|DÒNG|TỪNG TÁC PHẨM/i.test(r.cells[1] || '')) {
+              hasListScopeHook = true;
+            }
+          }
+        }
+      } else if (key === '2') {
+        hasDomHooksTable = true;
+        if (tbl.expectedCols < 5) {
+          prefixedReport.warn(
+            tbl.startLine,
+            'DOM_COMPANION_COLS',
+            `Mục 2 DOM Companion cần đủ 5 cột Automation-Ready (hiện có ${tbl.expectedCols}).`,
+          );
+        }
+        for (const r of tbl.rows) {
+          if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-') continue;
+          const refCell = (r.cells[0] || '').replace(/`/g, '').trim();
+          const scopeMatch = refCell.match(/^(SCOPE-\d+)(?:\s*\([^)]+\))?$/);
+          const idMatch = refCell.match(/^((?:FLD|ST|MSG)-\d+)(?:\s*\([^)]+\))?$/);
+          if (scopeMatch) {
+            const refId = scopeMatch[1];
+            hasListScopeHook = true;
+            if (definedScopes.size > 0 && !definedScopes.has(refId)) {
+              prefixedReport.error(r.lineNo, 'DOM_SYNC', `Mục 2: "${refId}" chưa khai báo ở Mục 1 (Container & Scope Hooks).`);
+            }
+            coveredB1Refs.add(refId);
+          } else if (idMatch) {
+            const refId = idMatch[1];
+            const def = definedIds.get(refId);
+            const expectedPrefix = refId.startsWith('FLD-') ? '4' : refId.startsWith('ST-') ? '3' : '6';
+            if (!def || !def.sectionKey.startsWith(expectedPrefix)) {
+              prefixedReport.error(r.lineNo, 'DOM_SYNC', `Mục 2: "${refId}" không tồn tại trong §${expectedPrefix} của Spec chính.`);
+            } else if (def.deprecated) {
+              prefixedReport.error(r.lineNo, 'DOM_SYNC', `Mục 2: "${refId}" đã Deprecated trong §${expectedPrefix} của Spec chính.`);
+            } else {
+              coveredB1Refs.add(refId);
+              if (fld42IdSet.has(refId)) hasSection42Hook = true;
+            }
+          }
+        }
+      } else if (key === '3' && /API|Network|Repeatability|Event/i.test(sec.title)) {
+        if (tbl.rows.some((r) => !isEmptyReviewedRow(r.cells) && r.cells[0] !== '-')) {
+          hasDomApiSection = true;
+        }
+      }
+    }
+  }
+
+  return { hasDomHooksTable, hasListScopeHook, hasSection42Hook, hasDomApiSection };
+}
+
+function extractImpactedIdsWithScope(impactText) {
+  const cleaned = stripCrossDocRefs(impactText || '');
+  const results = [];
+  for (const m of cleaned.matchAll(ID_TOKEN_REGEX)) {
+    const targetId = m[1];
+    const endIdx = (m.index || 0) + m[0].length;
+    const after = cleaned.slice(endIdx);
+    // Detect scoped sub-branch annotation like "FLD-01 (nhánh ký tự &/#)" or "`FLD-01` (chỉ khi chọn exlrank)"
+    const scopeMatch = after.match(/^\s*`?\s*\(([^)]+)\)/);
+    results.push({
+      targetId,
+      scoped: Boolean(scopeMatch),
+      scopeNote: scopeMatch ? scopeMatch[1].trim() : null,
+    });
+  }
+  return results;
 }
 
 function resolveTestcasePath(specPath) {
@@ -1336,15 +1951,19 @@ function lintTestcaseAgainstSpec(tcPath, specReport, issues, definedIds = new Ma
   }
 
   const blockingIssues = new Map();
-  const anomalyImpactedIds = new Map(); // targetId -> [{ issueId, type, status }]
+  const anomalyImpactedIds = new Map(); // targetId -> [{ issueId, type, status, scoped, scopeNote }]
   for (const [id, info] of issues.entries()) {
     if ((info.type === 'OBS-Anomaly' || info.type === 'AS') && info.status !== 'Resolved') {
       blockingIssues.set(id, info);
-      const impactedMatches = stripCrossDocRefs(info.impact).matchAll(ID_TOKEN_REGEX);
-      for (const m of impactedMatches) {
-        const targetId = m[1];
-        if (!anomalyImpactedIds.has(targetId)) anomalyImpactedIds.set(targetId, []);
-        anomalyImpactedIds.get(targetId).push({ issueId: id, type: info.type, status: info.status });
+      for (const hit of extractImpactedIdsWithScope(info.impact)) {
+        if (!anomalyImpactedIds.has(hit.targetId)) anomalyImpactedIds.set(hit.targetId, []);
+        anomalyImpactedIds.get(hit.targetId).push({
+          issueId: id,
+          type: info.type,
+          status: info.status,
+          scoped: hit.scoped,
+          scopeNote: hit.scopeNote,
+        });
       }
     }
   }
@@ -1377,15 +1996,21 @@ function lintTestcaseAgainstSpec(tcPath, specReport, issues, definedIds = new Ma
       const specRefIds = new Set([...stripCrossDocRefs(note).matchAll(ID_TOKEN_REGEX)].map((m) => m[1]));
       for (const refId of specRefIds) {
         if (domOnlyIds.has(refId)) {
-          specReport.error(
-            row.lineNo,
-            'TC_DOM_ONLY_BLOCK',
-            `[${path.basename(tcPath)}] ${tcId} đang đặt "Auto: Yes" nhưng trỏ vào ${refId} mang nhãn "[DOM-only]" (chưa verify runtime). Phải đặt "Auto: Blocked ([CL-xx], dom-only)".`,
-          );
+          const impacts = anomalyImpactedIds.get(refId) || [];
+          const onlyScopedImpacts = impacts.length > 0 && impacts.every((h) => h.scoped);
+          if (!onlyScopedImpacts) {
+            specReport.error(
+              row.lineNo,
+              'TC_DOM_ONLY_BLOCK',
+              `[${path.basename(tcPath)}] ${tcId} đang đặt "Auto: Yes" nhưng trỏ vào ${refId} mang nhãn "[DOM-only]" (chưa verify runtime). Phải đặt "Auto: Blocked ([CL-xx], dom-only)".`,
+            );
+          }
         }
         if (!anomalyImpactedIds.has(refId)) continue;
         for (const hit of anomalyImpactedIds.get(refId)) {
           if (directRefs.has(hit.issueId)) continue;
+          // Scoped impact like "FLD-01 (nhánh ký tự &/#)" should not false-block Happy Path Auto: Yes TCs
+          if (hit.scoped) continue;
           const warnCode = hit.type === 'AS' ? 'TC_SUSPECT_AS_REF' : 'TC_SUSPECT_ANOMALY_REF';
           specReport.warn(
             row.lineNo,
