@@ -23,9 +23,11 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9
 ## 1. Đọc Profile, Lọc phạm vi & Xác định phân vùng đích
 - Đọc `.agent/rules/project_profile.md` để nắm thư mục app/site đích, bảng phân vùng Role & Playwright Projects (`§2`), chuẩn ngôn ngữ/step (`§3`) và quy tắc nghiệp vụ đặc thù (`§4`).
 - Đọc file Test Case và file Spec tham chiếu.
+- **Spec Baseline Gate (Bắt buộc với Spec `v2.1`–`v2.4`):** Kiểm tra dòng `Trạng thái` ở `§0` của Spec tham chiếu (và dòng `Spec Source` ở đầu file Test Case). Nếu Spec vẫn đang là **`Draft`** hoặc **`Reviewed`** (chưa chốt `Approved-Baseline` / `Approved-Confirmed`), **cảnh báo rõ và xác nhận với user** trước khi sinh mã Automation (trừ khi user đã chỉ định rõ viết nháp từ `Draft`).
 - **Lọc theo cờ Automation trong cột `Note`:**
-  - **Chỉ chuyển đổi các Test Case có nhãn `Auto: Yes`.**
-  - **Bỏ qua** các case `Auto: Manual-Only` và `Auto: Blocked ([CL-xx])` — tuyệt đối không tự bịa assertion cho các case chưa chốt `[Assumption]`. Liệt kê danh sách case đã bỏ qua trong báo cáo cuối.
+  - **Chỉ chuyển đổi các Test Case có nhãn `Auto: Yes`** *(bao gồm các case Regression Baseline có chú thích `OBS-xx (Baseline)` thuộc loại `OBS-Legacy`)*.
+  - **Bỏ qua** các case `Auto: Manual-Only`, `Auto: Blocked (...)` *(kể cả `known-issue: OBS-xx`, `dom-only`, `Won't Fix` — tuyệt đối không tự bịa assertion hoặc khóa bug/dead code vào bộ hồi quy tự động)* và `Auto: Deprecated`. Liệt kê danh sách case đã bỏ qua trong báo cáo cuối.
+  - Nếu file `.spec.ts` hiện có vẫn còn chứa test mang `Test Case ID` đã bị đánh dấu `Auto: Deprecated` trong file Test Case mới ➔ **báo rõ cho user** để quyết định gỡ hoặc skip thay vì âm thầm giữ lại.
 - **Phân vùng file `.spec.ts` đích (Ưu tiên Desktop):**
   - Đặt file spec đúng thư mục Role khai báo trong `.agent/rules/project_profile.md §2` (không lặp tên role trong tên file, **TUYỆT ĐỐI KHÔNG tạo thư mục `src/tests/e2e/`**).
   - *(Với bộ `*-e2e-testcases.md` hoặc kịch bản liên kết nhiều màn hình, đặt `.spec.ts` trong đúng thư mục Role thực hiện luồng đó và kết hợp nhiều Page Object fixtures từ `base.fixture.ts`, vẫn giữ nguyên chuẩn `1 URL Route = 1 Page Object`).*
@@ -46,7 +48,13 @@ Biến bộ Test Case đã duyệt (`docs/testcases/*-testcases.md` — bảng 9
   - **Không sao chép anti-pattern từ file cũ trong repo** (như gắn `@smoke`/`@role` trong `describe`/title, `allure.tag('ui')`, hoặc assertion lỏng `expect(a || b).toBeTruthy()`). Luôn lấy `automation_rules.md` và `project_profile.md` làm chuẩn duy nhất.
 
 ## 3. Xác minh DOM thực tế trước khi code (Zero Guessing)
-- Đối chiếu các selector gợi ý trong Spec (Mục 3 & Mục 5) với Page Object hiện có.
+- Đối chiếu các selector gợi ý và ghi chú testability trong Spec với Page Object hiện có:
+  - **Spec `v2.4`:** Đọc trực tiếp file **Technical & DOM Companion (`_dom/<slug>-dom.md`)** (trỏ từ dòng `DOM Companion` ở `§0`) gồm trọn bộ 4 mục: **Mục 1 (`SCOPE-xx`)** chống Strict Mode Violation, **Mục 2** (DOM Hooks 5 cột chi tiết tới từng sub-control atomic, Read-Only Assertion Hooks `§4.2`, `ST`/`MSG`), **Mục 3 (`API / Network & Mutation Repeatability`)** để thiết lập `try ... finally` (`Reversible`) hay tạo `auto_...` (`Self-Seeded`), và **Mục 4 (`Automation Testability, DOM Hygiene & Dev Bug Notes`)** để cấu hình `httpCredentials`, `enableAdBlocker`, `mode: 'serial'`, lọc third-party console noise và né cross-browser traps.
+  - **Spec `v2.3`:** Đọc trực tiếp file **DOM Companion (`_dom/<slug>-dom.md`)** (trỏ từ dòng `DOM Companion` ở `§0`): ưu tiên đọc **Mục 1 (`SCOPE-xx` / `LIST-ITEM` & Modal containers)** để dựng phương thức scoped (`getItemCard(id)`) chống Playwright Strict Mode Violation, đọc **Mục 2** (5 cột Automation-Ready phủ 100% atomic `FLD` + Read-Only Assertion Hooks `§4.2` + `ST`/`MSG` containers), và đọc **`Testability, Blockers & Mutation Repeatability`** ở `§2`/`§A` để thiết lập sẵn `enableAdBlocker`, mock API, `mode: 'serial'`, `frameLocator`, `try ... finally` (`Reversible`) hoặc tạo mới `auto_...` (`Self-Seeded`). Với màn lớn tách **Hub + Feature Slice**, tổ chức code theo mô hình **Page Object chính + Component Object(s)** tương ứng.
+  - **Spec `v2.2`:** Đọc trực tiếp **Phụ lục `B.1` (5 cột)** và **`Testability & Blockers` (`§2`)**.
+  - **Spec `v2.1`:** Đọc từ **Phụ lục `B.1` (`DOM Hooks` — Discovery Snapshot)** ánh xạ theo `FLD-xx`.
+  - **Spec `v2` / Spec cũ:** Đọc từ cột `DOM Hook` ở Mục `4` / Phụ lục `B` hoặc Mục `3` & `5`.
+  - *(Lưu ý vòng đời: DOM Companion `_dom/<slug>-dom.md` và `§B.1` chỉ là Discovery Snapshot cho lần dựng POM đầu tiên; sau khi POM đã vận hành, **code Page Object là SSOT của selector**, không cần cập nhật ngược vào Spec.)*
 - Nếu thiếu selector hoặc cần kiểm chứng phần tử mới/trạng thái động, **bắt buộc dùng Playwright MCP** (`browser_navigate` ➔ `browser_resize(1920, 1080)` ➔ `browser_snapshot`) để xác minh locator trực tiếp trên DOM thực tế.
 - **Thứ tự ưu tiên Locator:** `getByRole` > `getByLabel` > `getByPlaceholder` > `getByText` > `getByTestId` > `css`. Nghiêm cấm dynamic class hash hoặc positional XPath (`//div[3]/...`). Ghi nhận bảng **Locator Collection** (Page, Element, Action, Primary Locator, Verified).
 - **An toàn thao tác & Cổng chặn:** Nếu gặp Login / HTTP Basic Auth / CAPTCHA, dừng lại thông báo user xử lý thủ công; không đọc/sửa/xóa `.auth/*.json` và không tạo/xóa dữ liệu thật trên Production.

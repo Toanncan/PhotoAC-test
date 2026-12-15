@@ -45,8 +45,9 @@ Không cần sửa bất kỳ dòng nào trong 8 Skills hay 2 file Rules lõi (`
 Để tránh nạp trùng lặp gây tốn quota (và giữ sạch cho các project khác ngoài Playwright), thực hiện **1 lần duy nhất** trên máy đó:
 1. Chạy `git pull` trong repo.
 2. Xóa các file Playwright/Photo-AC cũ trong `~/.gemini/config/rules/` (nếu có): `code_review_rules.md`, `playwright_rules.md`, `locator_strategy.md`.
-3. Giữ `~/.gemini/GEMINI.md` gọn nhẹ (~25 dòng cho ngôn ngữ, an toàn dữ liệu và cleanup).
-4. Kiểm tra **Antigravity Settings → Customizations**: mục **Rules** sẽ chỉ còn `~8–10%` ngân sách (`~1,500–1,900 / 20,000 tokens`) và mục **Skills** hiển thị đủ 8 skills chuẩn `kebab-case`.
+3. Xóa các thư mục skill Playwright/QA thế hệ cũ trong `~/.gemini/config/skills/` (nếu có): `code_review_guardian`, `qa_automation_engineer`, `rbt_manual_testing`, `smart_locator_agent`, `test_data_generator`, `ui_debug_agent` (tránh nạp song song với 8 workspace skills do khác tên `Title Case` vs `kebab-case`).
+4. Giữ `~/.gemini/GEMINI.md` gọn nhẹ (~25 dòng cho ngôn ngữ, an toàn dữ liệu và cleanup).
+5. Kiểm tra **Antigravity Settings → Customizations**: mục **Rules** sẽ chỉ còn `~8–10%` ngân sách (`~1,500–1,900 / 20,000 tokens`) và mục **Skills** hiển thị đúng 8 skills chuẩn `kebab-case` (không còn bản trùng lặp từ Global).
 
 ---
 

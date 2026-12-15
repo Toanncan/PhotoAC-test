@@ -31,7 +31,7 @@ Phân tích **tài liệu yêu cầu có sẵn** (Jira tickets, file `.doc`/`.md
 1. **Thu thập, đọc hiểu & đối chiếu ngữ cảnh hệ thống:**
    - Đọc toàn bộ requirement document (nếu `.doc` export HTML từ Jira thì trích xuất sạch nội dung; **không bỏ qua Jira comments**), mockup/screenshot và tickets liên quan.
    - Ghi nhận metadata: Ticket ID, Type, Priority, Status, Reporter, Assignee, Fix Version, Sprint, Labels.
-   - Đọc `.agent/rules/project_profile.md` (nếu có) để nắm danh sách Role, lưu ý ngôn ngữ UI đặc thù; đối chiếu Feature Catalog tại `.agent/rules/features/` và Spec hiện có tại thư mục `docs/specs/` của dự án để phát hiện conflict theo từng Role.
+   - Đọc `.agent/rules/project_profile.md` (nếu có) để nắm danh sách Role, lưu ý ngôn ngữ UI đặc thù; đối chiếu Feature Catalog tại `.agent/rules/features/` và Spec `As-Is` hiện có tại `<site>/docs/specs/` (sinh từ `/url-to-spec`) để phát hiện conflict theo từng Role và trích xuất **Impact Analysis** theo các mã `FLD-xx` / `BR-xx` / `AC-xx` / `Tích hợp liên hệ thống` hiện hữu đang bị thay đổi.
 2. **Trích xuất thông tin cốt lõi:**
    - Lập bảng **Tổng quan Ticket**, trích xuất **User Story** (*"As a... I want... So that..."*), **Phạm vi áp dụng (Scope & Roles)** và phân rã **Acceptance Criteria** thành nhóm logic (giữ nguyên **100% chuỗi UI gốc** của ứng dụng; tuân thủ lưu ý ngôn ngữ đặc thù trong `project_profile.md §3` nếu có).
 3. **Phân tích UI & Đặc tả Trường Dữ Liệu (Field Specifications):**
@@ -77,6 +77,6 @@ Phân tích **tài liệu yêu cầu có sẵn** (Jira tickets, file `.doc`/`.md
 - **KHÔNG sinh test cases** và **KHÔNG tự suy diễn business logic** khi tài liệu không nói rõ — đưa toàn bộ vào `AMB-XX`.
 - Viết bằng **Tiếng Việt**, giữ nguyên **100% chuỗi UI gốc**; không in thông tin nhạy cảm và không để sót file tạm ngoài `/tmp/`.
 - **Mối quan hệ với Skills khác:**
-  - Cần khảo sát thêm màn hình thực tế trên trình duyệt ➔ `/url-to-spec`
+  - Cần khảo sát màn hình thực tế trên trình duyệt để dựng Spec `As-Is` làm Regression Baseline (hoặc đối chiếu Impact Analysis khi có thay đổi lên màn hình legacy) ➔ `/url-to-spec`
   - Cần sinh bộ Test Case chuẩn bảng 9 cột (Quick hoặc Interactive RBT) ➔ `/spec-to-testcase`
   - Cần sinh automation scripts từ bộ Test Case đã có ➔ `/testcase-to-automation`
