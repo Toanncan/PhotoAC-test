@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Premium Helper</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">
+          <h1>Premium Helper</h1>
+        </div>
+        <span id="env-badge" class="badge badge-neutral">Đang kiểm tra...</span>
+      </div>
+      <div class="status-strip">
+        <span id="host-label" class="host-label">-</span>
+        <span id="session-badge" class="session-pill">Chưa xác định</span>
+      </div>
+    </header>
+
+    <!-- Environment Guardrail Banner -->
+    <div id="blocked-banner" class="alert alert-neutral hidden">
+      <strong id="blocked-title">Trang không được hỗ trợ:</strong>
+      <span id="blocked-msg">Vui lòng mở trang Staging được hỗ trợ.</span>
+    </div>
+
+    <!-- Active Running Flow Banner -->
+    <div id="active-flow-banner" class="active-banner hidden">
+      <div class="active-banner-info">
+        <div id="active-flow-title" class="active-title">Đang chạy...</div>
+        <div id="active-flow-msg" class="active-msg"></div>
+      </div>
+      <button id="btn-stop-flow" class="btn btn-stop" type="button">Dừng</button>
+    </div>
+
+    <!-- Global Toast / Error Banner -->
+    <div id="global-alert" class="alert hidden"></div>
+
+    <!-- Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="actions" type="button" role="tab">Run</button>
+      <button class="tab-btn" data-tab="settings" type="button" role="tab">Data Test</button>
+    </nav>
+
+    <!-- TAB 1: Quick Actions -->
+    <main id="tab-actions" class="tab-panel active">
+      <!-- Section 1: Register Premium -->
+      <section class="card">
+        <div class="card-header">
+          <h2>1. Đăng ký Premium (All-Sites)</h2>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Kênh đăng ký:</label>
+          <div class="pill-row compact">
+            <label class="pill-option">
+              <input type="radio" name="registerChannel" value="normal" checked />
+              <span>Thông thường</span>
+            </label>
+            <label class="pill-option">
+              <input type="radio" name="registerChannel" value="first_download" />
+              <span>First Download (-50%)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Chọn chu kỳ gói:</label>
+          <div class="plan-grid" id="plan-grid">
+            <label class="pill-option">
+              <input type="radio" name="planCode" value="0000001" />
+              <span>1 tháng</span>
+            </label>
+            <label class="pill-option">
+              <input type="radio" name="planCode" value="0000002" checked />
+              <span>1 năm</span>
+            </label>
+            <label class="pill-option">
+              <input type="radio" name="planCode" value="0000003" />
+              <span>2 năm</span>
+            </label>
+            <label class="pill-option">
+              <input type="radio" name="planCode" value="0000004" />
+              <span>3 năm</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Phương thức thanh toán:</label>
+          <div class="payment-list">
+            <label class="radio-row">
+              <input type="radio" name="paymentMethod" value="credit" checked />
+              <span>Credit Card <small class="muted">(Tạm dừng tick reCAPTCHA)</small></span>
+            </label>
+            <label class="radio-row">
+              <input type="radio" name="paymentMethod" value="paid" />
+              <span>Paid <small class="muted">(Tự động 100%, gói ≥ 1 năm)</small></span>
+            </label>
+            <label class="radio-row disabled">
+              <input type="radio" name="paymentMethod" value="amazon" disabled />
+              <span>Amazon Pay <span class="tag-paused">Tạm ngưng</span></span>
+            </label>
+          </div>
+        </div>
+
+        <div id="register-validation-msg" class="alert alert-warning hidden"></div>
+
+        <button id="btn-run-register" class="btn btn-primary w-100" type="button">
+          Đăng ký Premium
+        </button>
+      </section>
+
+      <!-- Section 2: Premium 1-Site -->
+      <section class="card">
+        <div class="card-header">
+          <h2>2. Đăng ký Premium 1-Site</h2>
+        </div>
+        <p class="helper-text">
+          Tự động đăng ký và chuyển sang gói 1-Site
+        </p>
+        <div class="pill-row">
+          <label class="pill-option">
+            <input type="radio" name="targetSite" value="illust" checked />
+            <span>イラストAC限定</span>
+          </label>
+          <label class="pill-option">
+            <input type="radio" name="targetSite" value="photo" />
+            <span>写真AC限定</span>
+          </label>
+        </div>
+        <button id="btn-run-onesite" class="btn btn-accent w-100" type="button">
+          Đăng ký Premium 1-Site
+        </button>
+      </section>
+
+      <!-- Section 3: Cancel / Pause Premium -->
+      <section class="card">
+        <div class="card-header">
+          <h2>3. Hủy / Tạm nghỉ Premium</h2>
+        </div>
+        <button id="btn-run-cancel" class="btn btn-danger w-100" type="button">
+          Hủy Premium hoàn toàn (解約)
+        </button>
+        <div class="pause-row">
+          <select id="pause-months" class="select-input">
+            <option value="1">1 tháng</option>
+            <option value="2">2 tháng</option>
+            <option value="3">3 tháng</option>
+            <option value="4">4 tháng</option>
+            <option value="5">5 tháng</option>
+            <option value="6">6 tháng</option>
+          </select>
+          <button id="btn-run-pause" class="btn btn-secondary" type="button">
+            Tạm nghỉ (休会)
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: Settings (Pre-filled with Staging defaults) -->
+    <main id="tab-settings" class="tab-panel">
+      <p class="helper-text">
+        Đã nạp sẵn bộ dữ liệu test Staging mặc định. Bạn chỉ cần chỉnh sửa khi muốn test thẻ/công ty khác.
+      </p>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Thẻ test Credit Card (GMO Sandbox)</h2>
+        </div>
+        <div class="form-grid">
+          <div class="form-col full">
+            <label for="set-card-no">Số thẻ (#CardNo)</label>
+            <input id="set-card-no" type="text" maxlength="19" autocomplete="off" />
+          </div>
+          <div class="form-col">
+            <label for="set-exp-month">Tháng (MM)</label>
+            <input id="set-exp-month" type="text" maxlength="2" placeholder="01" />
+          </div>
+          <div class="form-col">
+            <label for="set-exp-year">Năm (YYYY)</label>
+            <input id="set-exp-year" type="text" maxlength="4" placeholder="2032" />
+          </div>
+          <div class="form-col full">
+            <label for="set-cvc">Security Code (#SecurityCode)</label>
+            <input id="set-cvc" type="text" maxlength="4" placeholder="123" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Thông tin test Paid (銀行振込 / 口座振替)</h2>
+        </div>
+        <div class="form-grid">
+          <div class="form-col">
+            <label for="set-company">会社名</label>
+            <input id="set-company" type="text" />
+          </div>
+          <div class="form-col">
+            <label for="set-company-furi">会社名(フリガナ)</label>
+            <input id="set-company-furi" type="text" />
+          </div>
+          <div class="form-col">
+            <label for="set-name-sei">代表者 姓</label>
+            <input id="set-name-sei" type="text" />
+          </div>
+          <div class="form-col">
+            <label for="set-name-mei">代表者 名</label>
+            <input id="set-name-mei" type="text" />
+          </div>
+          <div class="form-col">
+            <label for="set-name-sei-furi">姓(フリガナ)</label>
+            <input id="set-name-sei-furi" type="text" />
+          </div>
+          <div class="form-col">
+            <label for="set-name-mei-furi">名(フリガナ)</label>
+            <input id="set-name-mei-furi" type="text" />
+          </div>
+          <div class="form-col">
+            <label for="set-zipcode">郵便番号</label>
+            <input id="set-zipcode" type="text" maxlength="8" />
+          </div>
+          <div class="form-col">
+            <label for="set-prefecture">都道府県</label>
+            <input id="set-prefecture" type="text" />
+          </div>
+          <div class="form-col">
+            <label for="set-city">市区町村</label>
+            <input id="set-city" type="text" />
+          </div>
+          <div class="form-col">
+            <label for="set-address">町名・番地</label>
+            <input id="set-address" type="text" />
+          </div>
+          <div class="form-col full">
+            <label for="set-address2">建物名・部屋番号</label>
+            <input id="set-address2" type="text" />
+          </div>
+          <div class="form-col full">
+            <label>電話番号 (3 ô)</label>
+            <div class="tel-row">
+              <input id="set-tel1" type="text" maxlength="4" />
+              <span>-</span>
+              <input id="set-tel2" type="text" maxlength="4" />
+              <span>-</span>
+              <input id="set-tel3" type="text" maxlength="4" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="settings-actions">
+        <button id="btn-save-settings" class="btn btn-primary" type="button">Lưu cấu hình</button>
+        <button id="btn-reset-settings" class="btn btn-secondary" type="button">Khôi phục mặc định</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="../shared/defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
