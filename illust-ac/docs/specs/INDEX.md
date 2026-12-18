@@ -13,4 +13,4 @@
 | `— (Legacy)` | Đặc tả luồng E2E: Vòng đời Gói Premium, No-Ads, Doanh nghiệp & Đồng bộ Hồ sơ / Hóa đơn (Illust-AC) | Legacy | — | Legacy | — | [illust-ac-premium-upgrade-e2e-spec.md](./illust-ac-premium-upgrade-e2e-spec.md) |
 | `— (Legacy)` | Hồ sơ hội viên & Trạng thái gói (User Profile) | Legacy | — | Legacy | — | [illust-ac-user-profile-spec.md](./illust-ac-user-profile-spec.md) |
 | `— (Legacy)` | Phát hành & Tải hóa đơn PDF (User Receipts) | Legacy | — | Legacy | — | [illust-ac-user-receipts-spec.md](./illust-ac-user-receipts-spec.md) |
-| `SPEC-IAC-CREATOR-UPLOAD-LIST` | Quản lý & Danh sách tác phẩm đã đăng (Creator Upload List) | As-Is (URL Survey) | 1.3 (v2.4) | Draft | Anomaly:7, AS:6, Legacy:1 | [illust-ac-creator-upload-list-spec.md](./illust-ac-creator-upload-list-spec.md) |
+| `SPEC-IAC-CREATOR-UPLOAD-LIST` | Quản lý & Danh sách tác phẩm đã đăng (Creator Upload List) | As-Is (URL Survey) | 1.4 (v2.4) | Draft | Anomaly:7, AS:6, Legacy:1 | [illust-ac-creator-upload-list-spec.md](./illust-ac-creator-upload-list-spec.md) |

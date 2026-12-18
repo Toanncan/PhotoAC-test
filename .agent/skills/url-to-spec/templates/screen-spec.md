@@ -34,9 +34,9 @@
 | Truy cập trực tiếp URL | {{result_1}} | {{result_2}} |
 
 ### 1.2 Màn hình liên kết
-| Trigger | Màn đích (Doc ID hoặc URL) | Cách mở | Điều kiện / Dữ liệu truyền | Khi quay lại / Đóng |
-|---|---|---|---|---|
-| {{trigger}} | {{target}} | {{open_mode}} | {{data_passed}} | {{back_behavior}} |
+| Trigger | Màn đích (Doc ID hoặc URL) | Cách mở | Điều kiện / Khi quay lại |
+|---|---|---|---|
+| {{trigger}} | {{target}} | {{open_mode}} | {{condition_and_back}} |
 
 ### 1.3 Tham số URL & Chế độ màn hình (Query Params / Modes)
 | Param / Mode | Giá trị hợp lệ | Mặc định | Hành vi khi thiếu / sai / biên |
