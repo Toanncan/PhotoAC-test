@@ -8,12 +8,13 @@ description: Hồ sơ cấu hình đặc thù dự án Monorepo Photo-AC & Illus
 File này là **Project Adapter duy nhất** chứa thông số đặc thù của dự án hiện tại. Mọi chi tiết sâu theo tính năng và API utilities nằm ở `.agent/rules/features/README.md` và `.agent/rules/utilities_guide.md` (không lặp lại tại đây).
 
 ## 1. Cấu Trúc Repository & Sites
-- **Monorepo 2 site + Local Test Portal:**
+- **Monorepo 2 site + Local Test Portal + QA Chrome Extension:**
   - `photo-ac/` ➔ **Photo-AC** (`photo-ac.com`)
   - `illust-ac/` ➔ **Illust-AC** (`ac-illust.com`)
   - `dashboard/` ➔ **Local Test Portal** (8 projects mặc định trên UI: `{chromium,firefox}-{guest,free-user,premium,creator}`; alias `*-downloader` ➔ `*-premium`).
+  - `ac-qa-extension/` ➔ **Premium Helper (Chrome Extension MV3 — Staging only):** Chỉ hoạt động trên `test-*.ac-illust.com` và `test-*.photo-ac.com`, chặn cứng Production.
 - **Tài liệu:** Spec tại `<site>/docs/specs/*-spec.md`, Test Case tại `<site>/docs/testcases/*-testcases.md` *(không tạo thư mục con `e2e/`)*.
-- **Ngoài phạm vi:** Các tiện ích CLI độc lập ngoài `photo-ac/`, `illust-ac/`, `dashboard/` và `.github/workflows/*.yml`.
+- **Ngoài phạm vi:** Các tiện ích CLI độc lập ngoài `photo-ac/`, `illust-ac/`, `dashboard/`, `ac-qa-extension/` và `.github/workflows/*.yml`.
 
 ## 2. Phân Vùng Thư Mục Test & Session Theo Role (Bắt Buộc)
 Áp dụng cho cả `photo-ac/` và `illust-ac/` (**CẤM** đặt spec ở gốc `src/tests/downloader/` hoặc tạo `src/tests/e2e/`; chi tiết `.env`/setup xem `.agent/rules/features/auth.md`):
@@ -45,6 +46,10 @@ File này là **Project Adapter duy nhất** chứa thông số đặc thù củ
 - **Tier 1 (CRITICAL):** `photo-ac/playwright.config.ts`, `illust-ac/playwright.config.ts`, `src/fixtures/{base,auth}.fixture.ts`, `src/pages/common/base.page.ts`, `src/utils/{env.config,global-setup}.ts`, `package.json` & `tsconfig.json` *(root và `<site>/`)*, `.github/workflows/*.yml`, `dashboard/{server,reporter}.js`.
 - **Tier 2 (HIGH):** `src/pages/common/{login,home,search-results,gmail}.page.ts`, `photo-ac/src/pages/common/register.page.ts`, `photo-ac/src/fixtures/mobile.fixture.ts`, `src/utils/{helpers,test-data,pdf.utils,email-verification.helper,gmail.utils}.ts`, `photo-ac/src/utils/mail-tm.helper.ts`.
 - **Tier 3 (LOCAL):** `src/pages/{downloader,creator,mobile}/**`, `src/tests/**`.
+- **Phân tầng riêng cho `ac-qa-extension/` *(review theo `/chrome-qa-extension` & `node --check`, KHÔNG áp quy trình `tsc`/regression Playwright của `/code-review-guardian`)*:**
+  - Core (`Tier 1 Ext`): `ac-qa-extension/{manifest.json,background.js}`, `ac-qa-extension/shared/defaults.js`.
+  - Shared (`Tier 2 Ext`): `ac-qa-extension/content/{runner,dom-helpers,hud}.js`, `ac-qa-extension/popup/popup.js`.
+  - Local (`Tier 3 Ext`): `ac-qa-extension/content/adapters/**`, `ac-qa-extension/popup/{popup.html,popup.css}`.
 
 ## 6. Tiêu Chí Review Mở Rộng (Tiêu Chí 12–17 Cho `/code-review-guardian`)
 - **12. Ad-Blocker Safety:** Guest & Free User gọi `await enableAdBlocker(page);` trong `beforeEach`.
@@ -70,7 +75,7 @@ File này là **Project Adapter duy nhất** chứa thông số đặc thù củ
 | Site | Creator ACworks | Material mẫu |
 |---|---|---|
 | Photo-AC | Profile `/profile/43626` | `/main/detail/1651238` (ID `1651238`) |
-| Illust-AC | Profile `profile.php?id=acworks` (ID `acworks`) | `/main/detail.php?id=75962` (chính, user chỉ định); dự phòng `/main/detail.php?id=640040` |
+| Illust-AC | Profile `profile.php?id=acworks` (ID `acworks`) | `/main/detail.php?id=75962` (chính, user chỉ định); dự phòng `/main/detail.php?id=640040`; First Download (`ac-qa-extension`): `/main/detail.php?id=22663105` |
 
 Site mới bổ sung mà dòng này ghi `CHƯA CUNG CẤP` ➔ agent **không được** thao tác Download/Bulk/Data AC/EX trên site đó; dừng và hỏi user.
 

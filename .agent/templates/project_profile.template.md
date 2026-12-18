@@ -19,6 +19,7 @@ description: Hồ sơ cấu hình đặc thù cho dự án <TEN_DU_AN> (Cấu tr
   - Test Cases: `<docs/testcases/*-testcases.md>`
 - **Phạm vi kiểm thử:** `<Web Desktop E2E (1920x1080) | Bổ sung Mobile / API nếu có>`
 - **Local Test Portal (nếu có):** `<Có tại dashboard/ | Không áp dụng>`
+- **QA Chrome Extension (nếu có):** `<Có tại <app>-qa-extension/ | Không áp dụng>`
 
 ## 2. Phân Vùng Thư Mục Test & Session Theo Role
 | Vai trò / Module | Thư mục test bắt buộc | Playwright Projects | Session / StorageState |
