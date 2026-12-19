@@ -4,7 +4,7 @@
 | Mục | Giá trị |
 |---|---|
 | Mã tài liệu | {{slice_doc_id}} |
-| Template version | v2.4 |
+| Template version | v1.0 |
 | Spec version | 1.0 |
 | Loại Spec | Feature Slice (Sub-Screen) |
 | Screen Tier | {{screen_tier}} |
@@ -68,6 +68,8 @@
 | {{ac_id}} | **Given** {{given}} ➔ **When** {{when}} ➔ **Then** {{then}} | {{ac_type}} | {{priority}} | {{ac_refs}} |
 
 ## 8. Bug nghi ngờ & Điểm cần xác nhận (Open Issues)
+*(Ký hiệu: `OBS-Anomaly` = nghi bug UI · `OBS-Legacy` = hành vi cũ ổn định · `AS` = chưa kiểm chứng thực tế · `[DOM-only]` = mới đọc từ mã trang, chưa chạy thực tế.)*
+
 | ID | Loại | Nội dung (Thực tế vs Kỳ vọng / Giả định) | Ảnh hưởng tới | Mức độ / Ticket | Trạng thái |
 |---|---|---|---|---|---|
 | {{issue_id}} | {{issue_type}} | {{content}} | {{impact_refs}} | {{severity_ticket}} | Open |

@@ -28,6 +28,7 @@ Không cần sửa bất kỳ dòng nào trong 9 Skills hay 3 file Rules lõi (`
 3. **Cập nhật tài liệu đặc thù dự án:**
    - Copy `.agent/templates/utilities_guide.template.md` đè vào `.agent/rules/utilities_guide.md` rồi điền các helper thực tế của dự án mới (hoặc xóa nếu chưa có).
    - Xóa các file feature cũ trong `.agent/rules/features/` (giữ nguyên `_TEMPLATE.md` đã chuẩn hóa project-agnostic), sau đó copy `.agent/templates/features_readme.template.md` đè vào `.agent/rules/features/README.md` và tạo Feature Catalog mới khi phát triển module mới.
+   - *(Tùy chọn cho `/url-to-spec` & `/spec-to-testcase`)* Copy thêm `scripts/lint-specs.mjs` cùng 2 npm scripts `spec:lint` / `spec:index` trong `package.json` (hỗ trợ ghi đè danh sách host Production và liên hệ công khai bằng biến môi trường `PROD_HOSTS`, `PUBLIC_SPEC_EMAILS`, `PUBLIC_SPEC_PHONES`). Nếu chưa tích hợp linter, vẫn tự rà soát thủ công theo `REVIEW-CHECKLIST.md §2`.
 
 > **Phạm vi áp dụng & Mở rộng đa dự án:**
 > - Bộ `.agent/` này áp dụng trực tiếp cho **mọi dự án Web E2E Playwright TypeScript** (Single-App hoặc Monorepo, đa ngôn ngữ UI, Single-Role hoặc Multi-Role). Nếu dự án mới chưa có framework Playwright, chỉ cần gõ `/framework-architect` — skill sẽ tự scaffold toàn bộ cấu trúc chuẩn và khởi tạo `project_profile.md` theo yêu cầu.

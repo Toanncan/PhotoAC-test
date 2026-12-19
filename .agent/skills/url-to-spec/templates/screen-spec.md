@@ -4,7 +4,7 @@
 | Mục | Giá trị |
 |---|---|
 | Mã tài liệu | {{doc_id}} |
-| Template version | v2.4 |
+| Template version | v1.0 |
 | Spec version | 1.0 |
 | Loại Spec | {{spec_type}} |
 | Screen Tier | {{screen_tier}} |
@@ -99,27 +99,29 @@
 | {{ac_id}} | **Given** {{given}} ➔ **When** {{when}} ➔ **Then** {{then}} | {{ac_type}} | {{priority}} | {{ac_refs}} |
 
 ## 8. Bug nghi ngờ & Điểm cần xác nhận (Open Issues)
+*(Ký hiệu: `OBS-Anomaly` = nghi bug UI · `OBS-Legacy` = hành vi cũ ổn định · `AS` = chưa kiểm chứng thực tế · `[DOM-only]` = mới đọc từ mã trang, chưa chạy thực tế.)*
+
 | ID | Loại | Nội dung (Thực tế vs Kỳ vọng / Giả định) | Ảnh hưởng tới | Mức độ / Ticket | Trạng thái |
 |---|---|---|---|---|---|
 | {{issue_id}} | {{issue_type}} | {{content}} | {{impact_refs}} | {{severity_ticket}} | Open |
 
-## C. Vòng đời trạng thái dữ liệu (Data State Lifecycle)
+## A. Vòng đời trạng thái dữ liệu (Data State Lifecycle)
 | Từ trạng thái | Sự kiện / Điều kiện | Sang trạng thái | Hành động cho phép |
 |---|---|---|---|
 | {{from_state}} | {{event}} | {{to_state}} | {{allowed_actions}} |
 
-## D. Ma trận Tải xuống & Hạn mức (Download & Quota Matrix)
+## B. Ma trận Tải xuống & Hạn mức (Download & Quota Matrix)
 | ID | Role | Định dạng / Biến thể | Điều kiện & Hạn mức | Kết quả mong đợi | Tên file / Định dạng | Lịch sử / Quota |
 |---|---|---|---|---|---|---|
 | {{dl_id}} | {{role}} | {{variant}} | {{condition_quota}} | {{expected_result}} | {{file_name_format}} | {{history_quota}} |
 
-## F. Đầu ra Xuất file / Email / Bảng tính (Output & Calculation Spec)
-### F.1 Cấu trúc File xuất / Email (PDF, CSV, Excel, Email)
+## C. Đầu ra Xuất file / Email / Bảng tính (Output & Calculation Spec)
+### C.1 Cấu trúc File xuất / Email (PDF, CSV, Excel, Email)
 | ID | Loại đầu ra | Pattern tên file / Subject nguyên văn | Vùng / Cột dữ liệu & Format bắt buộc | Điều kiện phát sinh & Phạm vi |
 |---|---|---|---|---|
 | {{out_id}} | {{output_type}} | `{{pattern_or_subject}}` | {{fields_columns}} | {{encoding_scope_trigger}} |
 
-### F.2 Bảng tính / Giá / Chiết khấu (Calculation & Pricing Matrix)
+### C.2 Bảng tính / Giá / Chiết khấu (Calculation & Pricing Matrix)
 | ID | Hạng mục / Gói | Đầu vào / Điều kiện áp dụng | Công thức & Quy tắc làm tròn | Ví dụ đối chiếu (`input → output` giả) |
 |---|---|---|---|---|
 | {{calc_id}} | {{item_name}} | {{condition}} | {{formula_rounding}} | {{sample_io}} |
