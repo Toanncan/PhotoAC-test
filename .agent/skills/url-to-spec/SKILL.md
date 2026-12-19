@@ -118,7 +118,7 @@ Chỉ sau Pass 1 + Pass 2 mới đọc `.agent/rules/features/<feature>.md` (n�
   - Screen Spec / Hub: `<site>/docs/specs/<site>-<module>-<slug>-spec.md` *(dùng chung ≥ 2 team ➔ `_shared/<site>-shared-<slug>-spec.md`)*
   - Feature Slice: `<site>/docs/specs/<site>-<module>-<slug>--<slice>-spec.md`
   - Flow Spec: `<site>/docs/specs/<site>-<flowname>-e2e-spec.md`
-  - Technical & DOM Companion: `<site>/docs/specs/_dom/<site>-<module>-<slug>-dom.md` *(với Feature Slice: `<site>/docs/specs/_dom/<site>-<module>-<slug>--<slice>-dom.md`; với Shared Spec trong `_shared/`: `<site>/docs/specs/_dom/<site>-shared-<slug>-dom.md`, liên kết `../_dom/...`)*
+  - Technical & DOM Companion: `<site>/docs/specs/_dom/<site>-<module>-<slug>-dom.md` *(với Feature Slice: `<site>/docs/specs/_dom/<site>-<module>-<slug>--<slice>-dom.md`; với Shared Spec trong `_shared/`: `<site>/docs/specs/_dom/<site>-shared-<slug>-dom.md`, liên kết `../_dom/...` và backlink `../_shared/...`)*
 - **Tạo mới vs Cập nhật & Diff:**
   - *Tạo mới:* `Template version: v1.0`, `Spec version: 1.0`, `Trạng thái: Draft`, changelog `[content] Khởi tạo`.
   - *Cập nhật (`v1.0+`):* Giữ nguyên ID bất biến (ID bỏ đánh `Deprecated`), tăng minor version theo luật Tag Changelog ([vocabulary.md §6](./references/vocabulary.md)) và in **bảng Diff**.

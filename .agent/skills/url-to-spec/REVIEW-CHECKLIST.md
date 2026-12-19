@@ -44,5 +44,5 @@
   2. *Chủ ý nghiệp vụ cũ (không đổi hành vi Spec):* Đổi loại sang `OBS-Legacy` và thêm dòng `[dev-confirm]` (người & ngày, giữ nguyên `Spec version`) ➔ mở `Auto: Yes (Baseline)`.
   3. *`Won't Fix`:* Đổi `Trạng thái` sang `Won't Fix`, giữ `OBS-Anomaly` ➔ giữ `Auto: Blocked`.
 - **Đóng vòng lặp `AS-xx`:**
-  - Nếu Dev xác nhận đúng như Spec đã mô tả (không thay đổi nội dung hành vi) ➔ chuyển `AS-xx` sang `Resolved`, thêm dòng `[dev-confirm]` (người & ngày) vào Changelog (`§0`, giữ nguyên `Spec version`) và nâng `Trạng thái` lên `Approved-Confirmed`.
+  - Nếu Dev xác nhận đúng như Spec đã mô tả (không thay đổi nội dung hành vi) ➔ chuyển `AS-xx` sang `Resolved`, thêm dòng `[dev-confirm]` (người & ngày) vào Changelog (`§0`, giữ nguyên `Spec version`) và chỉ nâng `Trạng thái` lên `Approved-Confirmed` khi mọi `AS-xx` trong `§8` đã rời trạng thái `Open`.
   - Nếu phải cập nhật/bổ sung hành vi thực tế khác giả định vào Spec ➔ tăng minor version (`1.0` ➔ `1.1`) với tag `[resolve]`/`[content]` (đưa về `Draft`), để QA Reviewer `[review]` lại (`Reviewed`), sau đó thêm dòng `[dev-confirm]` (người & ngày Dev xác nhận, giữ nguyên `1.1`) để chốt `Approved-Confirmed`.

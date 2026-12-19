@@ -3,7 +3,7 @@
  * Spec v1.0+ (Tester-First Lean) Linter & INDEX.md Generator
  *
  * Usage:
- *   node scripts/lint-specs.mjs [file-or-dir ...] [--with-tc] [--strict] [--allow-legacy]
+ *   node scripts/lint-specs.mjs [file-or-dir ...] [--with-tc | --with-tc-if-present] [--strict] [--allow-legacy]
  *   node scripts/lint-specs.mjs --generate-index [docs-specs-dir ...]
  *
  * Environment:
@@ -838,9 +838,9 @@ function lintSpecFile(filePath, options = {}) {
         }
         if (report.status && REVIEWED_OR_APPROVED_STATUSES.has(report.status)) {
           const currentVerRows = changelogRows.filter((r) => (r.cells[0] || '').replace(/`/g, '').trim() === report.specVersion);
-          const hasReviewTag = currentVerRows.some((r) => /\[(?:review|dev-confirm)\]/i.test(r.cells[3] || ''));
+          const hasReviewTag = currentVerRows.some((r) => /\[review\]/i.test(r.cells[3] || ''));
           if (!hasReviewTag) {
-            report.error(lastRow.lineNo, 'CHANGELOG_SYNC', `Spec v${report.specVersion} đang ở trạng thái "${report.status}" nhưng Changelog của version này không có dòng nào mang tag "[review]" hoặc "[dev-confirm]".`);
+            report.error(lastRow.lineNo, 'CHANGELOG_SYNC', `Spec v${report.specVersion} đang ở trạng thái "${report.status}" nhưng Changelog của version này chưa có dòng nào mang tag "[review]" của QA Reviewer.`);
           }
           if (/\[(?:content|resolve|deprecate)\]/i.test(lastRow.cells[3] || '')) {
             report.error(lastRow.lineNo, 'CHANGELOG_SYNC', `Dòng cuối Changelog mang tag thay đổi nội dung (${lastRow.cells[3]}) nên trạng thái phải quay về "Draft", không thể giữ "${report.status}".`);
@@ -1212,6 +1212,19 @@ function lintSpecFile(filePath, options = {}) {
     }
   }
 
+  if (report.status === 'Approved-Confirmed') {
+    const openAsIds = [...issues.entries()]
+      .filter(([id, info]) => id.startsWith('AS-') && info.type === 'AS' && info.status === 'Open')
+      .map(([id]) => id);
+    if (openAsIds.length > 0) {
+      report.warn(
+        1,
+        'CONFIRMED_WITH_OPEN_AS',
+        `Spec đang ở trạng thái "Approved-Confirmed" nhưng §${isFlowSpec ? '5' : '8'} vẫn còn giả định AS chưa xác nhận (Trạng thái Open): ${openAsIds.join(', ')} — hãy cập nhật trạng thái AS sau khi Dev confirm hoặc giữ Spec ở "Approved-Baseline".`,
+      );
+    }
+  }
+
   // 4. Full-Text Ref Integrity & Dynamic Cross-Doc Link Verification
   function validateRefsInText(rawText, lineNo, contextLabel) {
     const cleaned = stripCrossDocRefs(rawText);
@@ -1273,8 +1286,14 @@ function lintSpecFile(filePath, options = {}) {
         const resolvedImpactIdx = impactColIdx >= 0 ? impactColIdx : 3;
         for (const r of tbl.rows) {
           if (isEmptyReviewedRow(r.cells) || r.cells[0] === '-' || r.cells[0] === '') continue;
-          validateRefsInText(r.cells[resolvedContentIdx] || '', r.lineNo, `§${key} (${r.cells[0]} Nội dung)`);
-          validateRefsInText(r.cells[resolvedImpactIdx] || '', r.lineNo, `§${key} (${r.cells[0]} Ảnh hưởng tới)`);
+          const contentText = r.cells[resolvedContentIdx] || '';
+          const impactText = r.cells[resolvedImpactIdx] || '';
+          validateRefsInText(contentText, r.lineNo, `§${key} (${r.cells[0]} Nội dung)`);
+          validateRefsInText(impactText, r.lineNo, `§${key} (${r.cells[0]} Ảnh hưởng tới)`);
+          if (isFlowSpec) {
+            validateCrossDocIds(contentText, r.lineNo, `Flow §${key} (${r.cells[0]} Nội dung)`, true);
+            validateCrossDocIds(impactText, r.lineNo, `Flow §${key} (${r.cells[0]} Ảnh hưởng tới)`, true);
+          }
         }
       }
       continue;
@@ -1593,12 +1612,12 @@ function lintSpecFile(filePath, options = {}) {
     }
   }
 
-  // 6. Optional Test Case Cross-Check (--with-tc)
-  if (options.withTc) {
+  // 6. Optional Test Case Cross-Check (--with-tc / --with-tc-if-present)
+  if (options.withTc || options.withTcIfPresent) {
     const tcPath = resolveTestcasePath(filePath);
     if (tcPath && fs.existsSync(tcPath)) {
       lintTestcaseAgainstSpec(tcPath, report, issues, definedIds, domOnlyIds, domDepletingEntries);
-    } else {
+    } else if (options.withTc) {
       report.warn(1, 'TC_MISSING', `Không tìm thấy file Test Case tương ứng để đối chiếu (${tcPath || 'N/A'}).`);
     }
   }
@@ -1684,8 +1703,21 @@ function lintDomCompanionFile(domPath, specReport, definedIds, fld42IdSet, cover
         for (const r of tbl.rows) {
           if (/Spec tham chiếu/i.test(r.cells[0] || '')) {
             verifiedSpecRef = true;
-            if (specReport.docId && !(r.cells[1] || '').includes(specReport.docId)) {
+            const refVal = r.cells[1] || '';
+            if (specReport.docId && !refVal.includes(specReport.docId)) {
               prefixedReport.error(r.lineNo, 'DOM_SPEC_ID_MISMATCH', `Dòng "Spec tham chiếu" không khớp Mã tài liệu "${specReport.docId}" của Spec chính.`);
+            }
+            const backLinkMatch = refVal.match(/\[[^\]]*\]\(([^)#]+)(?:#[^)]*)?\)/);
+            if (backLinkMatch) {
+              const backHref = backLinkMatch[1].trim();
+              if (backHref && !/^(?:https?:|mailto:|#)/i.test(backHref)) {
+                const resolvedBack = path.resolve(path.dirname(domPath), backHref);
+                if (!fs.existsSync(resolvedBack)) {
+                  prefixedReport.error(r.lineNo, 'DOM_SPEC_LINK_BROKEN', `Liên kết "Spec tham chiếu" ("${backHref}") không tìm thấy file.`);
+                } else if (path.resolve(specReport.filePath) !== resolvedBack) {
+                  prefixedReport.error(r.lineNo, 'DOM_SPEC_LINK_BROKEN', `Liên kết "Spec tham chiếu" ("${backHref}") không trỏ đúng về Spec chính (${path.basename(specReport.filePath)}).`);
+                }
+              }
             }
           }
         }
@@ -1883,6 +1915,19 @@ function hasExplicitMockOrSeed(note) {
 function lintTestcaseAgainstSpec(tcPath, specReport, issues, definedIds = new Map(), domOnlyIds = new Set(), domDepletingEntries = []) {
   const tcContent = fs.readFileSync(tcPath, 'utf8');
   const { sections } = parseMarkdownStructure(tcContent);
+
+  const specRefLineMatch = tcContent.match(/\*\*Tài liệu Spec tham chiếu:\*\*\s*`?\[[^\]]*\]\(([^)#]+)(?:#[^)]*)?\)`?/);
+  if (specRefLineMatch) {
+    const specHref = specRefLineMatch[1].trim();
+    if (specHref && !/^(?:https?:|mailto:|#)/i.test(specHref)) {
+      const resolvedSpecFromTc = path.resolve(path.dirname(tcPath), specHref);
+      if (!fs.existsSync(resolvedSpecFromTc)) {
+        specReport.error(1, 'TC_SPEC_LINK_BROKEN', `[${path.basename(tcPath)}] Liên kết "Tài liệu Spec tham chiếu" ("${specHref}") không tìm thấy file.`);
+      } else if (path.resolve(specReport.filePath) !== resolvedSpecFromTc) {
+        specReport.error(1, 'TC_SPEC_LINK_BROKEN', `[${path.basename(tcPath)}] Liên kết "Tài liệu Spec tham chiếu" ("${specHref}") không trỏ đúng về Spec "${path.basename(specReport.filePath)}".`);
+      }
+    }
+  }
 
   const sourceMatch = tcContent.match(/\*\*Spec Source:\*\*\s*`?([A-Z0-9-]+)@([^\s`(]+)\s*\(([^)]+)\)`?/);
   if (!sourceMatch) {
@@ -2278,6 +2323,7 @@ function main() {
   const args = process.argv.slice(2);
   const flags = {
     withTc: args.includes('--with-tc'),
+    withTcIfPresent: args.includes('--with-tc-if-present'),
     strict: args.includes('--strict'),
     allowLegacy: args.includes('--allow-legacy'),
     generateIndex: args.includes('--generate-index'),

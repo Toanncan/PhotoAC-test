@@ -178,7 +178,7 @@ Phân rã đầy đủ từ Spec `v1.0+` (`§1`–`§8`, `§A`/`§B`/`§C` và `
 # Bộ Test Case: <Tên chức năng / Màn hình>
 
 ## 1. Thông tin tổng quan & Độ phủ (Test Coverage Summary)
-- **Tài liệu Spec tham chiếu:** `[<ten-file-spec>.md](../specs/<ten-file-spec>.md)`
+- **Tài liệu Spec tham chiếu:** `[<ten-file-spec>.md](../specs/<ten-file-spec>.md)` *(với Shared Spec: `../specs/_shared/<ten-file-spec>.md`)*
 - **Spec Source:** `<DOC_ID>@<SpecVersion> (<Status>)`
 - **System / Site:** `<Tên hệ thống>`
 - **URL chức năng:** `<URL tham chiếu từ Spec>`

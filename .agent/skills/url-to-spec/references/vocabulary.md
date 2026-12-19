@@ -53,7 +53,7 @@
 
 | Thông tin | Nguồn duy nhất (`v1.0`) | Quy tắc tại nơi khác |
 |---|---|---|
-| Lịch sử Review / Duyệt / Dev confirm | **Bảng Changelog ở `§0`** | `Approved-Confirmed` phải có dòng `[dev-confirm]` trong Changelog |
+| Lịch sử Review / Duyệt / Dev confirm | **Bảng Changelog ở `§0`** | `Approved-Confirmed` phải có dòng `[dev-confirm]` của đúng `Spec version` hiện tại và không còn `AS-xx` ở trạng thái `Open` |
 | Nhật ký phiên khảo sát (`Survey Context`, dữ liệu đã tạo/khôi phục) | **PR Coverage Summary** | **Không** lưu chết trong file Spec (tránh lỗi thời nhanh) |
 | Lưu ý nghiệp vụ quan trọng (múi giờ, độ trễ cập nhật) | **`§1` (`Lưu ý nghiệp vụ`)** | Tóm gọn 1–2 câu súc tích; **không** chép đoạn văn pháp lý dài vào `§1` |
 | Query Params lọc/phân trang/mode & State Preservation | **`§1.3`** | Chỉ giữ mã param khớp thứ tự `FLD-xx`, quy tắc ghép chiều tường minh & hành vi biên/rác; không lặp lại danh sách nhãn dài từ `§4.1`, không lặp sang `§1` hay `§4.2` |
@@ -86,7 +86,7 @@
   - Feature Slice: `SPEC-{SITE}-{MODULE}-{SLUG}-{SLICE}` ➔ `<site>/docs/specs/<site>-<module>-<slug>--<slice>-spec.md`
   - Shared Screen Spec: `SPEC-{SITE}-SHARED-{SLUG}` ➔ `<site>/docs/specs/_shared/<site>-shared-<slug>-spec.md`
   - Flow Spec: `FLOW-{SITE}-{FLOWNAME}` ➔ `<site>/docs/specs/<site>-<flowname>-e2e-spec.md`
-  - Technical & DOM Companion: `<site>/docs/specs/_dom/<site>-<module>-<slug>-dom.md` *(với Feature Slice: `<site>/docs/specs/_dom/<site>-<module>-<slug>--<slice>-dom.md`; với Shared Spec trong `_shared/`: `<site>/docs/specs/_dom/<site>-shared-<slug>-dom.md`, liên kết tương đối `../_dom/...`)*
+  - Technical & DOM Companion: `<site>/docs/specs/_dom/<site>-<module>-<slug>-dom.md` *(với Feature Slice: `<site>/docs/specs/_dom/<site>-<module>-<slug>--<slice>-dom.md`; với Shared Spec trong `_shared/`: `<site>/docs/specs/_dom/<site>-shared-<slug>-dom.md`, liên kết `../_dom/...` và backlink `../_shared/...`)*
 - **Tiền tố ID trong file:**
   - `ST-xx` (`§3`), `FLD-xx` (`§4.1` ➔ `§4.2` liên tục toàn file), `BR-xx` (`§5`), `MSG-xx` (`§6`), `AC-xx` (`§7`), `E2E-AC-xx` (Flow `§4`), `AS-xx` & `OBS-xx` (`§8` / Flow `§5`), `DL-xx` (`§B`), `OUT-xx` (`§C.1`), `CALC-xx` (`§C.2`), `SCOPE-xx` & `TECH-xx` (trong `_dom/<slug>-dom.md`).
 - **Tính bất biến:** Không đánh lại số ID cũ sau khi đã có bộ Test Case / Automation tham chiếu (chỉ chuẩn hóa lại khi đang `Draft` mới khởi tạo và đồng bộ đủ Spec/`_dom/`/TC); ID bị bỏ đánh dấu `Deprecated (v<x.y>, <lý do>)`.
