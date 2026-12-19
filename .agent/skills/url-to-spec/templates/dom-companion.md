@@ -2,7 +2,7 @@
 
 | Mục | Giá trị |
 |---|---|
-| Spec tham chiếu | `{{doc_id}}` ([{{spec_file}}](../{{spec_file}})) |
+| Spec tham chiếu | `{{doc_id}}` ([{{spec_file}}]({{spec_rel_path}})) |
 | URL Route | `{{route_path}}` |
 | Cập nhật lần cuối | {{survey_date}} ({{surveyor}}) |
 | Vai trò tài liệu | Tài liệu kỹ thuật cho Automation QA (Playwright) & Dev (API, Repeatability, Bug Root-Cause) — sau khi POM vận hành, **code POM là SSOT selector** |

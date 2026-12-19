@@ -4,7 +4,7 @@
 | Mục | Giá trị |
 |---|---|
 | Mã tài liệu | {{doc_id}} |
-| Template version | v2.4 |
+| Template version | v1.0 |
 | Spec version | 1.0 |
 | Loại Spec | Flow (E2E) |
 | Screen Tier | Tier 1 (Core) |
@@ -25,7 +25,6 @@
 | Screen Spec thành phần | `{{doc_id_1}}` ([{{file_1}}]({{rel_path_1}})), `{{doc_id_2}}` ([{{file_2}}]({{rel_path_2}})) |
 | Điều kiện tiên quyết liên màn | {{preconditions}} |
 | Tích hợp & Múi giờ nghiệp vụ | {{cross_system_timezone}} |
-| Console/Network | {{console_network}} |
 | Dọn dẹp dữ liệu test (Cleanup Route) | {{cleanup_route}} |
 
 ## 2. Sơ đồ chuyển màn hình
@@ -49,6 +48,8 @@ flowchart TD
 | {{e2e_ac_id}} | **Given** {{given}} ➔ **When** {{when}} ➔ **Then** {{then}} | Cross-Screen | {{priority}} | {{e2e_refs}} |
 
 ## 5. Bug nghi ngờ & Điểm cần xác nhận cấp luồng (Open Issues)
+*(Ký hiệu: `OBS-Anomaly` = nghi bug UI · `OBS-Legacy` = hành vi cũ ổn định · `AS` = chưa kiểm chứng thực tế · `[DOM-only]` = mới đọc từ mã trang, chưa chạy thực tế.)*
+
 | ID | Loại | Nội dung (Thực tế vs Kỳ vọng / Giả định) | Ảnh hưởng tới | Mức độ / Ticket | Trạng thái |
 |---|---|---|---|---|---|
 | {{issue_id}} | {{issue_type}} | {{content}} | {{impact_refs}} | {{severity_ticket}} | Open |

@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Premium Helper",
+  "version": "1.0.0",
+  "description": "Hỗ trợ team QA tự động hóa 1-click các luồng Đăng ký Premium, Premium 1-Site và Hủy/Tạm nghỉ trên môi trường Staging.",
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://*.ac-illust.com/*",
+    "https://*.photo-ac.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Premium Helper",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.ac-illust.com/*",
+        "https://*.photo-ac.com/*"
+      ],
+      "js": [
+        "shared/defaults.js",
+        "content/dom-helpers.js",
+        "content/hud.js",
+        "content/adapters/premium-register.adapter.js",
+        "content/adapters/premium-first-download.adapter.js",
+        "content/adapters/premium-leave.adapter.js",
+        "content/runner.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

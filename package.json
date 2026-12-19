@@ -39,7 +39,8 @@
     "clean": "rimraf photo-ac/allure-results photo-ac/allure-report photo-ac/playwright-report photo-ac/test-results photo-ac/.auth illust-ac/allure-results illust-ac/allure-report illust-ac/playwright-report illust-ac/test-results illust-ac/.auth allure-results allure-report playwright-report test-results",
     "lint": "tsc --noEmit --project photo-ac/tsconfig.json && tsc --noEmit --project illust-ac/tsconfig.json",
     "spec:lint": "node scripts/lint-specs.mjs",
-    "spec:index": "node scripts/lint-specs.mjs --generate-index"
+    "spec:index": "node scripts/lint-specs.mjs --generate-index",
+    "qa:verify": "node scripts/verify-qa-system.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",
